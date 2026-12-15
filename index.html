@@ -16,6 +16,10 @@
       --color-hp: #2ecc71; --color-mp: #3498db; --color-shield: #f1c40f; --color-dmg: #ff4757;
       --rarity-ur: #ff4500; --rarity-ssr: #ffa500; --rarity-sr: #b5179e; --rarity-r: #00b4d8; --rarity-n: #8d99ae;
       --unit-w: 138px; --nav-h: 64px;
+      /* 【修改】手機廠牌內建控制欄（瀏海／手勢條／導航列）安全區補償 */
+      --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+      --app-h: 100vh;   /* 由 JS 以 visualViewport 校正，避免被系統欄遮擋 */
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body { height: 100%; }
@@ -37,7 +41,8 @@
     ::-webkit-scrollbar-thumb { background: rgba(200,162,88,.35); border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(200,162,88,.6); }
 
-    #top-navbar { height: var(--nav-h); display:flex; align-items:center; gap:14px; padding:0 16px;
+    /* 【修改】導覽列高度納入安全區，避免被狀態欄／瀏海遮住 */
+    #top-navbar { min-height:calc(var(--nav-h) + var(--safe-t)); display:flex; align-items:center; gap:14px; padding:calc(6px + var(--safe-t)) 16px 6px;
       background: linear-gradient(180deg, rgba(20,28,48,.95), rgba(10,14,24,.9)); border-bottom:1px solid var(--border-gold); box-shadow:0 4px 18px rgba(0,0,0,.6); position:relative; z-index:100; }
     #top-navbar::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:1px; background:linear-gradient(90deg, transparent, rgba(255,215,0,.6), transparent); }
     #game-title { font-size:17px; letter-spacing:2px; color:#e2c07d; white-space:nowrap; text-shadow:0 0 10px rgba(226,192,125,.35); }
@@ -50,9 +55,11 @@
     .res-chip { background:rgba(16,22,38,.8); border:1px solid rgba(200,162,88,.3); padding:6px 10px; border-radius:20px; box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
     .res-chip b { color:#ffd98a; }
 
-    #main-viewport { height: calc(100vh - var(--nav-h)); overflow:hidden; }
-    @supports (height: 100dvh) { #main-viewport { height: calc(100dvh - var(--nav-h)); } }
-    .view { height:100%; padding:12px 16px; overflow-y:auto; animation:viewFade .28s ease; }
+    /* 【修改】主視圖高度扣除安全區；data-app-vh 時改用 visualViewport 實測高度 */
+    #main-viewport { height: calc(100vh - var(--nav-h) - var(--safe-t)); overflow:hidden; }
+    @supports (height: 100dvh) { #main-viewport { height: calc(100dvh - var(--nav-h) - var(--safe-t)); } }
+    body[data-app-vh="1"] #main-viewport { height: calc(var(--app-h) - var(--nav-h) - var(--safe-t)); }
+    .view { height:100%; padding:12px 16px; overflow-y:auto; animation:viewFade .28s ease; overscroll-behavior:contain; }
     @keyframes viewFade { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
     .panel { background:linear-gradient(180deg, rgba(16,22,38,.92), rgba(12,17,30,.92)); border:1px solid rgba(200,162,88,.25); border-radius:12px; padding:14px;
       box-shadow:0 8px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
@@ -209,6 +216,13 @@
     #speed-select button { flex:1; padding:8px 6px; border-radius:7px; font-size:12.5px; background:rgba(24,34,56,.8); color:var(--text-main); border:1px solid rgba(200,162,88,.35); }
     #speed-select button.active { border-color:#ffd700; color:#ffe9b0; background:rgba(60,45,20,.65); box-shadow:0 0 12px rgba(255,215,0,.35) inset; }
 
+    /* [區塊 4-3]【修改】速度鍵長按蓄力／天機超速，與掃蕩連掃指示 */
+    #speed-select button.charging { border-color:#ffd700; box-shadow:0 0 16px rgba(255,215,0,.5) inset; color:#fff3cf; }
+    #speed-select button.turbo { border-color:#ff4500; color:#ffe0c2; background:linear-gradient(180deg,#5a1d06,#2a0c02); box-shadow:0 0 18px rgba(255,69,0,.7) inset; animation:turboPulse .7s ease-in-out infinite; }
+    @keyframes turboPulse { 0%,100%{ filter:brightness(1);} 50%{ filter:brightness(1.4);} }
+    #btn-sweep.charging { border-color:#ffd700; color:#fff2c8; box-shadow:0 0 16px rgba(255,215,0,.45) inset; }
+    .sweep-hud { font-size:11.5px; color:#ffd98a; line-height:1.5; }
+
     .floating-text { position:absolute; left:50%; top:6px; transform:translateX(-50%); font-size:15px; font-weight:bold; pointer-events:none; animation:floatUpFade .85s ease-out forwards; z-index:20; text-shadow:0 2px 4px rgba(0,0,0,.7); }
     @keyframes floatUpFade { 0%{opacity:1; transform:translate(-50%,0) scale(.9);} 30%{transform:translate(-50%,-16px) scale(1.12);} 100%{opacity:0; transform:translate(-50%,-42px) scale(1);} }
     .ft-dmg{color:#fff;} .ft-crit{color:#ff4757; font-size:20px;} .ft-heal{color:#2ecc71;} .ft-shield{color:#f1c40f;} .ft-counter{color:#ffa500;}
@@ -216,7 +230,9 @@
     @keyframes shakeHit { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-7px);} 50%{transform:translateX(6px);} 75%{transform:translateX(-4px);} }
 
     /* [區塊 5] 彈窗 / Toast */
-    .modal-overlay { position:fixed; inset:0; background:rgba(3,5,10,.86); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; z-index:200; animation:viewFade .2s ease; }
+    /* 【修改】彈窗納入安全區並可捲動，避免被手機內建控制欄遮住按鈕 */
+    .modal-overlay { position:fixed; inset:0; background:rgba(3,5,10,.86); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; z-index:200; animation:viewFade .2s ease;
+      padding:calc(10px + var(--safe-t)) calc(10px + var(--safe-r)) calc(12px + var(--safe-b)) calc(10px + var(--safe-l)); overflow-y:auto; overscroll-behavior:contain; }
     #gacha-magic-circle { width:220px; height:220px; margin:0 auto; border-radius:50%; position:relative; border:3px solid rgba(200,162,88,.7); animation:spinCircle 3.4s linear infinite; box-shadow:0 0 40px rgba(200,162,88,.5), inset 0 0 30px rgba(200,162,88,.35); }
     #gacha-magic-circle::before { content:'☯'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:74px; color:#ffd98a; animation:spinCircleRev 2.2s linear infinite; }
     @keyframes spinCircle { from{transform:rotate(0);} to{transform:rotate(360deg);} }
@@ -242,13 +258,25 @@
     .eq-item { display:flex; gap:10px; align-items:center; padding:8px; border-radius:8px; background:rgba(24,34,56,.7); margin-bottom:8px; cursor:pointer; border:1px solid transparent; position:relative; transition:.15s; }
     .eq-item:hover { border-color:var(--border-gold); transform:translateX(3px); }
     .holder-tag { font-size:10.5px; color:#ffd166; background:rgba(255,209,102,.12); padding:2px 6px; border-radius:4px; white-space:nowrap; }
-    #toast-container { position:fixed; top:74px; left:50%; transform:translateX(-50%); z-index:300; display:flex; flex-direction:column; gap:8px; align-items:center; width:min(92vw, 560px); pointer-events:none; }
+    #toast-container { position:fixed; top:calc(74px + var(--safe-t)); left:50%; transform:translateX(-50%); z-index:300; display:flex; flex-direction:column; gap:8px; align-items:center; width:min(92vw, 560px); pointer-events:none; }
     .toast { padding:10px 20px; border-radius:22px; font-size:13.5px; background:rgba(16,22,38,.95); border:1px solid var(--border-gold); box-shadow:0 6px 18px rgba(0,0,0,.5); animation:toastIn .25s ease-out; max-width:100%; }
     .toast.error { border-color:var(--color-dmg); color:#ffb3ba; }
     .toast.success { border-color:#2ecc71; color:#a9f0c4; }
     @keyframes toastIn { from{opacity:0; transform:translateY(-10px);} to{opacity:1; transform:translateY(0);} }
     #compendium-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:10px; }
     .comp-card.locked { filter:grayscale(1) brightness(.5); }
+
+    /* [區塊 5-2]【修改】抽卡彈窗外殼：內容可捲動＋底部動作列固定（確認收下永不被系統欄遮住） */
+    #modal-gacha-anim { flex-direction:column; align-items:center; justify-content:flex-start; }
+    .gacha-shell { width:min(100%, 980px); display:flex; flex-direction:column; gap:6px; min-height:0; max-height:calc(100vh - var(--safe-t) - var(--safe-b) - 24px); }
+    @supports (height: 100dvh) { .gacha-shell { max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 24px); } }
+    body[data-app-vh="1"] .gacha-shell { max-height:calc(var(--app-h) - var(--safe-t) - var(--safe-b) - 24px); }
+    .gacha-head { flex:0 0 auto; text-align:center; }
+    .gacha-scroll { flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; padding:4px 2px; min-height:56px; -webkit-overflow-scrolling:touch; }
+    .gacha-summary { font-size:12.5px; color:#ffd98a; text-align:center; letter-spacing:.5px; line-height:1.6; margin-top:4px; }
+    .gacha-action-bar { flex:0 0 auto; position:sticky; bottom:0; display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap;
+      padding:8px 4px 2px; background:linear-gradient(180deg, rgba(7,10,18,0), rgba(7,10,18,.95) 40%); border-top:1px solid rgba(200,162,88,.35); }
+    .gacha-action-bar button { min-height:46px; }
 
     /* [區塊 6] 行動裝置底部導覽列與拖曳 */
     body[data-device="mobile"] .hint-desktop { display:none; }
@@ -258,11 +286,13 @@
 
     #mobile-tabbar { display:none; position:fixed; left:0; right:0; bottom:0; z-index:150;
       background:linear-gradient(180deg, rgba(16,22,38,.97), rgba(9,13,22,.99)); border-top:1px solid var(--border-gold);
-      padding:6px 6px calc(6px + env(safe-area-inset-bottom)); gap:4px; box-shadow:0 -6px 20px rgba(0,0,0,.5); }
+      padding:6px 6px calc(6px + var(--safe-b)); gap:4px; box-shadow:0 -6px 20px rgba(0,0,0,.5); }
     body[data-device="mobile"] #mobile-tabbar { display:flex; }
     body[data-device="mobile"] .nav-tabs { display:none; }
-    body[data-device="mobile"] #main-viewport { height:calc(100vh - var(--nav-h) - 62px); padding-bottom:8px; }
-    @supports (height: 100dvh) { body[data-device="mobile"] #main-viewport { height:calc(100dvh - var(--nav-h) - 62px); } }
+    /* 【修改】行動版視圖高度扣除安全區與底部列 */
+    body[data-device="mobile"] #main-viewport { height:calc(100vh - var(--nav-h) - 62px - var(--safe-t)); padding-bottom:8px; }
+    @supports (height: 100dvh) { body[data-device="mobile"] #main-viewport { height:calc(100dvh - var(--nav-h) - 62px - var(--safe-t)); } }
+    body[data-device="mobile"][data-app-vh="1"] #main-viewport { height:calc(var(--app-h) - var(--nav-h) - 62px - var(--safe-t)); }
     .mtab { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; background:transparent; border:none; color:var(--text-muted); font-size:9.5px; padding:6px 2px; border-radius:9px; min-height:48px; }
     .mtab span { font-size:18px; line-height:1; }
     .mtab.active { color:#ffd98a; background:rgba(200,162,88,.13); box-shadow:0 0 12px rgba(200,162,88,.25) inset; border:1px solid rgba(200,162,88,.4); }
@@ -306,7 +336,7 @@
 
     @media (max-width: 980px) {
       :root { --nav-h:116px; }   /* 修正：變數需作用於 :root，否則視圖高度計算錯誤 */
-      #top-navbar { height:auto; flex-wrap:wrap; padding:8px 10px; gap:8px; }
+      #top-navbar { min-height:auto; flex-wrap:wrap; padding:calc(8px + var(--safe-t)) 10px 8px; gap:8px; }
       #game-title small { display:none; }
       .nav-tabs { order:3; width:100%; overflow-x:auto; margin:0; scrollbar-width:none; }
       .nav-tabs::-webkit-scrollbar { display:none; }
@@ -349,6 +379,10 @@
       #char-mgmt-list { flex-direction:row; overflow-x:auto; padding-bottom:6px; }
       .mgmt-item { min-width:200px; flex:0 0 auto; }
 
+      /* 【修改】抽卡彈窗在平板／手機：法陣縮小、卡片區捲動、動作列貼底 */
+      #gacha-magic-circle { width:170px; height:170px; }
+      #gacha-magic-circle::before { font-size:58px; }
+
       #map-board { height:300px; }
       .map-node { width:98px; padding:6px; }
       :root { --unit-w: 104px; }
@@ -383,9 +417,21 @@
       .map-node { width:84px; padding:5px; }
       .map-node .n-icon { font-size:18px; }
       .map-node .n-name { font-size:11px; }
-      #toast-container { top:auto; bottom:calc(72px + env(safe-area-inset-bottom)); }
-      .act-btn, .tab-btn, .filter-chip { min-height:40px; }
+      #toast-container { top:auto; bottom:calc(72px + var(--safe-b)); }
+      .act-btn, .tab-btn, .filter-chip, #speed-select button { min-height:40px; }
       .eq-slot { width:88px; height:88px; }
+
+      /* 【修改】抽卡彈窗手機版：法陣再縮小、動作列全寬好按（不被系統欄遮住） */
+      #gacha-magic-circle { width:126px; height:126px; border-width:2px; }
+      #gacha-magic-circle::before { font-size:44px; }
+      .gacha-shell { gap:4px; max-height:calc(100vh - var(--safe-t) - var(--safe-b) - 16px); }
+      @supports (height: 100dvh) { .gacha-shell { max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 16px); } }
+      body[data-app-vh="1"] .gacha-shell { max-height:calc(var(--app-h) - var(--safe-t) - var(--safe-b) - 16px); }
+      #gacha-banner { font-size:19px; letter-spacing:2px; margin-bottom:4px; }
+      .gacha-summary { font-size:11.5px; }
+      .gacha-action-bar { width:100%; padding:8px 2px 2px; gap:8px; }
+      .gacha-action-bar button { flex:1 1 auto; min-width:118px; min-height:48px; font-size:14px; }
+
       #gacha-cards-grid { gap:6px; }
       .gacha-card { width:112px; height:164px; }
       .gc-front .g-icon { font-size:26px; }
@@ -401,6 +447,7 @@
     @media (max-height: 520px) and (orientation: landscape) {
       #battle-field { flex:0 0 auto; max-height:38vh; overflow-y:auto; }
       #combat-log-box { max-height:24vh; min-height:96px; }
+      #gacha-magic-circle { width:110px; height:110px; }
     }
   </style>
 </head>
@@ -564,6 +611,7 @@
             <div class="panel-title" style="margin:0 0 4px; flex:1 1 100%;">演武指令台</div>
             <div id="manual-action-area"></div>
             <button class="act-btn" id="btn-auto-toggle">自動戰鬥：開</button>
+            <!-- 【修改】速度鍵可長按 10 秒喚出隱藏「天機超速」x10／x20／x30 -->
             <div id="speed-select">
               <button data-speed="1" class="active">速度 x1</button>
               <button data-speed="2">x2</button>
@@ -611,6 +659,8 @@
           <button class="act-btn" id="btn-import-save">匯入天機密鑰</button>
           <button class="act-btn" id="btn-hard-reset" style="border-color:#ff4757;color:#ffb3ba;">散功重修（清除存檔）</button>
         </div>
+        <!-- 【修改】隱藏設定提示：長按速度鍵 10 秒 → 天機超速 -->
+        <div class="muted" style="margin-top:10px;font-size:11px;">密令提示：於「歷練演武」長按速度鍵 x1／x2／x3 滿 10 秒，可喚出隱藏加速「天機超速」（x10／x20／x30），放開或滿 10 秒即自動恢復原本速度。</div>
         <textarea id="save-string-area" rows="3" placeholder="匯入時請將密鑰貼於此處…" style="width:100%;margin-top:10px;background:#0d1322;border:1px solid rgba(200,162,88,.3);color:#f0e6d2;padding:8px;border-radius:7px;font-size:11px;"></textarea>
       </div>
     </section>
@@ -626,12 +676,18 @@
   </nav>
 
   <!-- [HTML 區塊 3] 全域彈窗 -->
+  <!-- 【修改】抽卡彈窗外殼：頭部法陣／可捲動卡片區／固定底部動作列（適配手機內建控制欄） -->
   <div id="modal-gacha-anim" class="modal-overlay hidden">
-    <div style="text-align:center; width:100%;">
-      <div id="gacha-magic-circle"></div>
-      <div id="gacha-banner" class="hidden"></div>
-      <div id="gacha-cards-grid" class="hidden"></div>
-      <div style="margin-top:18px; display:flex; gap:12px; justify-content:center;">
+    <div class="gacha-shell">
+      <div class="gacha-head">
+        <div id="gacha-magic-circle"></div>
+        <div id="gacha-banner" class="hidden"></div>
+        <div class="gacha-summary" id="gacha-summary"></div>
+      </div>
+      <div class="gacha-scroll">
+        <div id="gacha-cards-grid" class="hidden"></div>
+      </div>
+      <div class="gacha-action-bar">
         <button class="act-btn" id="btn-gacha-skip">跳過動畫</button>
         <button class="big-btn gold hidden" id="btn-gacha-confirm">確認收下</button>
       </div>
@@ -771,6 +827,14 @@
       apply() {
         document.body.dataset.device = this.isMobile ? 'mobile' : 'desktop';
         document.body.dataset.layout = this.layout;
+        /* 【修改】以 visualViewport 實測高度校正版面：手機廠牌內建控制欄／手勢條不再遮擋底部按鈕 */
+        try {
+          const vv = window.visualViewport;
+          if (vv && vv.height > 160) {
+            document.documentElement.style.setProperty('--app-h', Math.round(vv.height) + 'px');
+            document.body.dataset.appVh = '1';
+          } else { document.body.dataset.appVh = ''; }
+        } catch (e) { document.body.dataset.appVh = ''; }
         if (this.isMobile && !CombatEngine.userSetAuto) CombatEngine.autoMode = true; // 手機預設自動戰鬥，減少操作負擔
       }
     };
@@ -1110,7 +1174,7 @@
       { id:'a_ur_09', name:'玄金鎮岳碑', rarity:'UR', el:'metal', icon:'🗿', sc:'guardian', f:{hp:850,def:140}, t:['zhenyue_bei','鎮岳玄碑','戰鬥開始我方全體獲得 22% 最大氣血護盾；受到的傷害降低 12%。'] },
       { id:'a_ur_10', name:'厚土載靈·坤輿圖', rarity:'UR', el:'earth', icon:'🗺️', sc:'heal', f:{hp:900,mp:120}, t:['kunyu_lulu','坤輿靈露','戰鬥開始我方全體回復 18% 最大氣血；受到的治療 +25%。'] },
       { id:'a_ssr_01', name:'山河社稷圖', rarity:'SSR', icon:'🗺️', sc:'frost', f:{hp:600,matk:130}, t:['qiankun_nuoyi','乾坤挪移','施放法術時，35% 機率不消耗本次靈力。'] },
-      { id:'a_ssr_02', name:'玲瓏寶塔', rarity:'SSR', icon:'🏯', sc:'guardian', f:{hp:650,def:95}, t:['zhenya','鎮壓','受到單次超過最大生命 20% 的傷害時強制減半（每回合最多 1 次）。'] },
+      { id:'a_ssr_02', name:'玲瓏寶塔', rarity:'SSR', icon:'🏯', sc:'guardian', f:{hp:650,def:95}, t:['zhenya','鎮壓','受到單次超過最大生命 20% 的傷害時強制減半（每回合最多 1 次）。' },
       { id:'a_ssr_03', name:'幽冥引魂幡', rarity:'SSR', icon:'🎏', sc:'demon', f:{matk:140,hp:400}, t:['youming_yinhun','引魂噬魄','攻擊吸血 +15%，並吸取目標 8 點靈力。'] },
       { id:'a_ssr_04', name:'紫金雷鼓', rarity:'SSR', icon:'🥁', sc:'sword', f:{spd:30,atk:120}, t:['zijin_leigu','雷鼓催征','戰鬥開始我方全體行動條 +200；暴擊傷害 +25%。'] },
       { id:'a_ssr_05', name:'天官賜福印', rarity:'SSR', icon:'🏮', sc:'heal', f:{hp:600,def:100,mp:80}, t:['tianguan_cifu_yin','天官賜福·印','光環：我方物攻/法強 +8%；我方每回合額外 +6 靈力。'] },
@@ -1138,14 +1202,14 @@
         baseStats: STAT_KEYS.reduce((o, k, i) => (o[k] = c.bs[i], o), {}),
         talentId: c.talent[0], talentName: c.talent[1], talentDesc: c.talent[2], talentStatPct: c.pct || null
       }));
-      GAME_DB.techniques = RAW_TECHNIQUES.map(t => ({ id: t.id, name: t.name, rarity: t.rarity, category: 'techniques', icon: t.icon, school: t.sc, element: t.el || SCHOOL_ELEMENT_DEFAULT[t.sc] || null, statBonus: t.b, passiveId: t.p[0], passiveName: t.p[1], passiveDesc: t.p[2] }));
+      GAME_DB.techniques = RAW_TECHNIQUES.map(t => ({ id: t.id, name: t.name, rarity: t.rarity, category: 'techniques', icon: t.icon, school: t.sc, element: t.el || SCHOOL_ELEMENT_DEFAULT[t.sc] || null, statBonus: t.b, passiveId: t.p[0], passiveName: t.p[1], passiveDesc: t.p[2], fx: null }));
       GAME_DB.spells = RAW_SPELLS.map(s => ({
         id: s.id, name: s.name, rarity: s.rarity, category: 'spells', icon: s.icon, element: s.el, school: s.sc,
         mpCost: s.cost, cooldown: s.cd, multiplier: s.mult, powerStat: s.power || 'none', targetType: s.target,
         hits: s.hits || 1, healMult: s.heal || 0, cleanse: !!s.cleanse, drainMP: s.drain || 0, ignoreDefPct: s.ignore || 0, healSelf: s.healSelf || 0,
-        statuses: (s.st || []).map(x => ({ id: x[0], chance: x[1], duration: x[2], value: x.length > 3 ? x[3] : undefined })), desc: s.desc
+        statuses: (s.st || []).map(x => ({ id: x[0], chance: x[1], duration: x[2], value: x.length > 3 ? x[3] : undefined })), desc: s.desc, fx: null
       }));
-      GAME_DB.artifacts = RAW_ARTIFACTS.map(a => ({ id: a.id, name: a.name, rarity: a.rarity, category: 'artifacts', icon: a.icon, school: a.sc, element: a.el || SCHOOL_ELEMENT_DEFAULT[a.sc] || null, flatBonus: a.f, triggerId: a.t[0], triggerName: a.t[1], triggerDesc: a.t[2] }));
+      GAME_DB.artifacts = RAW_ARTIFACTS.map(a => ({ id: a.id, name: a.name, rarity: a.rarity, category: 'artifacts', icon: a.icon, school: a.sc, element: a.el || SCHOOL_ELEMENT_DEFAULT[a.sc] || null, flatBonus: a.f, triggerId: a.t[0], triggerName: a.t[1], triggerDesc: a.t[2], fx: null }));
       /* 妖魔圖鑑：機制全部資料化（mech），戰鬥引擎直接讀取，不需散亂 if */
       GAME_DB.enemies = RAW_ENEMIES.map(e => ({
         id: e.id, name: e.name, rarity: e.rarity, category: 'enemies', icon: e.icon, element: e.el, role: e.role, roleClass: e.roleClass || 'any',
@@ -1159,7 +1223,10 @@
     })();
 
     /* =========================================================
-       [JS 區塊 1-2] 五行 × 流派批量生成器（UR×3／SSR×1／SR×1，覆蓋極廣）
+       [JS 區塊 1-2]【重構】五行 × 流派「效果不重複」產生器
+       —— 同流派跨五行：套用【五行專屬模組】→ 效果必然不同（打破舊設計）
+       —— 同五行跨流派：套用【流派核心機制】→ 效果必然不同
+       —— UR 另有兩種側重變體（偏流派核心／偏五行模組），法器再加【五行簽名層】
        ========================================================= */
     const GEN_ELEMENT_TAG = { metal:['庚金','太白','白虹'], wood:['青靈','乙木','森羅'], water:['北冥','滄海','玄冰'], fire:['焚天','赤霄','業火'], earth:['坤土','厚土','磐岩'] };
     const GEN_ICON = { sword:'🗡️', flame:'🔥', frost:'❄️', heal:'🌿', guardian:'🛡️', demon:'🩸', poison:'🐍', seal:'🔏', charm:'💗', dispel:'🕊️', array:'🧭' };
@@ -1168,46 +1235,175 @@
     const GEN_ART_NAME = { sword:'劍匣', flame:'焰輪', frost:'寒珠', heal:'玉露瓶', guardian:'鎮岳碑', demon:'血玉環', poison:'蠱罐', seal:'封印璽', charm:'魅影鏡', dispel:'清輝環', array:'陣盤' };
     const GEN_SUFFIX = ['上卷','中卷','下卷','真解','奧義','秘傳'];
 
-    /* 各流派模板：數值 + 被動描述（實際效果由引擎依「流派疊層」計算） */
+    /* ---- 各流派模板：數值 + 目標／威力（法術）---- */
     const GEN_TECH_TPL = {
-      sword:    { b:{atk:.24,spd:.10}, p:['swordHeart','劍心不滅','每次普通攻擊後，35% 機率追加一次 60% 傷害的額外斬擊。'] },
-      flame:    { b:{matk:.24,atk:.10}, p:['flameSoul','焰魂焚身','施放法術後對隨機敵人附加灼燒；暴擊率 +8%。'] },
-      frost:    { b:{def:.20,mp:.20}, p:['frostHeart','寒心封魄','受到攻擊時 22% 機率冰凍攻擊者；每回合回復 10 靈力。'] },
-      heal:     { b:{hp:.24,mp:.18}, p:['healGrace','長生恩澤','受到的治療效果 +20%；每回合回復 8 點靈力。'] },
-      guardian: { b:{def:.24,hp:.22}, p:['guardWall','磐壁不壞','受到的所有傷害降低 10%；受到物理攻擊反彈 12%。'] },
-      demon:    { b:{matk:.22,hp:.18}, p:['demonThirst','噬魂渴血','造成傷害的 20% 轉為氣血，並吸取目標 12 靈力。'] },
-      poison:   { b:{matk:.24,hp:.16}, p:['poisonSeed','蠱種入體','攻擊命中 45% 附加「中毒」；低機率封鎖敵方靈脈（回藍下降）。'] },
-      seal:     { b:{def:.22,mp:.20}, p:['sealMark','封印法印','攻擊命中 32% 附加「封印」（屬性下降、施法失敗率上升、回藍 -15%，3 回合）。'] },
-      charm:    { b:{matk:.24,spd:.12}, p:['charmGaze','魅惑凝眸','攻擊命中 28% 附加「魅惑」（敵方混亂自攻、施法失敗率上升，3 回合）。'] },
-      dispel:   { b:{hp:.20,mp:.24}, p:['dispelLight','解咒清輝','我方每回合額外 +6 靈力；受到的治療效果 +15%。'] },
-      array:    { b:{def:.20,hp:.18,atk:.10}, p:['arrayCore','陣樞運算','光環：我方物攻／法強／防禦 +7%。'] }
+      sword:    { b:{atk:.24,spd:.10} },
+      flame:    { b:{matk:.24,atk:.10} },
+      frost:    { b:{def:.20,mp:.20} },
+      heal:     { b:{hp:.24,mp:.18} },
+      guardian: { b:{def:.24,hp:.22} },
+      demon:    { b:{matk:.22,hp:.18} },
+      poison:   { b:{matk:.24,hp:.16} },
+      seal:     { b:{def:.22,mp:.20} },
+      charm:    { b:{matk:.24,spd:.12} },
+      dispel:   { b:{hp:.20,mp:.24} },
+      array:    { b:{def:.20,hp:.18,atk:.10} }
     };
     const GEN_SPELL_TPL = {
-      sword:    { cost:60, cd:2, mult:1.55, power:'atk', target:'enemySingle', ignore:.15, desc:'對單體造成 155% 物攻傷害，無視 15% 防禦。' },
-      flame:    { cost:65, cd:2, mult:1.45, power:'matk', target:'enemyAll', st:[['burn',.50,2]], desc:'敵方全體受 145% 法強傷害並 50% 灼燒。' },
-      frost:    { cost:65, cd:3, mult:1.30, power:'matk', target:'enemyAll', st:[['slow',1,2,.22]], desc:'敵方全體受 130% 法強傷害並降低速度。' },
-      heal:     { cost:60, cd:2, heal:1.35, power:'none', target:'allyTwoHeal', cleanse:true, desc:'治療我方血量最低 2 名友軍各 135% 法強並清除負面。' },
-      guardian: { cost:60, cd:3, mult:.24, power:'shield', target:'allyAllShield', st:[['dmg_reduce',1,3,.20]], desc:'我方全體獲得護盾與 20% 傷害減免。' },
-      demon:    { cost:65, cd:2, mult:1.70, power:'matk', target:'enemySingle', drain:18, desc:'對單體造成 170% 法強傷害並吸取靈力。' },
-      poison:   { cost:62, cd:2, mult:1.45, power:'matk', target:'enemyFrontRow', st:[['poison',1,3],['mp_seep',.30,2,.12]], desc:'敵方前排受 145% 法強傷害，附加中毒與靈脈封鎖（威力中上）。' },
-      seal:     { cost:68, cd:3, mult:1.25, power:'matk', target:'enemyAll', st:[['seal',.45,3,.18],['mp_seep',1,3,.15]], desc:'敵方全體受 125% 法強傷害，中機率「封印」（屬性下降＋施法失敗）並回藍 -15%，3 回合。' },
-      charm:    { cost:60, cd:3, mult:1.10, power:'matk', target:'enemyRandom2', st:[['charm',.40,3],['mp_seep',1,3,.15]], desc:'隨機 2 名敵人受 110% 法強傷害，中機率「魅惑」（混亂自攻＋施法失敗），3 回合。' },
-      dispel:   { cost:58, cd:2, heal:.90, power:'none', target:'allyDispel', desc:'我方全體解除異常狀態（數量依稀有度與流派疊層）並獲得回血回藍祝福。' },
-      array:    { cost:70, cd:3, mult:.40, power:'mixed', target:'arrayField', desc:'我方全體獲得護盾、防禦與攻擊強化，並展開陣法場域每回合侵蝕敵方（可混傷）。' }
+      sword:    { cost:60, cd:2, mult:1.55, power:'atk', target:'enemySingle' },
+      flame:    { cost:65, cd:2, mult:1.45, power:'matk', target:'enemyAll' },
+      frost:    { cost:65, cd:3, mult:1.30, power:'matk', target:'enemyAll' },
+      heal:     { cost:60, cd:2, heal:1.35, power:'none', target:'allyTwoHeal', cleanse:true },
+      guardian: { cost:60, cd:3, mult:.24, power:'shield', target:'allyAllShield' },
+      demon:    { cost:65, cd:2, mult:1.70, power:'matk', target:'enemySingle' },
+      poison:   { cost:62, cd:2, mult:1.45, power:'matk', target:'enemyFrontRow' },
+      seal:     { cost:68, cd:3, mult:1.25, power:'matk', target:'enemyAll' },
+      charm:    { cost:60, cd:3, mult:1.10, power:'matk', target:'enemyRandom2' },
+      dispel:   { cost:58, cd:2, heal:.90, power:'none', target:'allyDispel' },
+      array:    { cost:70, cd:3, mult:.40, power:'mixed', target:'arrayField' }
     };
     const GEN_ART_TPL = {
-      sword:    { f:{atk:120,spd:20}, t:['artSword','器劍共鳴','攻擊無視目標 12% 防禦；暴擊傷害 +18%。'] },
-      flame:    { f:{atk:100,matk:110}, t:['artFlame','焰器焚灼','攻擊命中 25% 機率附加灼燒（2 回合）。'] },
-      frost:    { f:{def:90,mp:80}, t:['artFrost','寒器反照','受到攻擊時 20% 機率冰凍攻擊者。'] },
-      heal:     { f:{hp:520,mp:90}, t:['artHeal','靈樞滋養','戰鬥開始我方全體回復 12% 最大氣血；受到的治療 +18%。'] },
-      guardian: { f:{hp:640,def:110}, t:['artGuard','磐器鎮護','戰鬥開始我方全體獲得 15% 最大氣血護盾。'] },
-      demon:    { f:{matk:130,hp:380}, t:['artDemon','噬魂寶輪','攻擊吸血 +16%，並吸取目標 10 靈力。'] },
-      poison:   { f:{matk:125,hp:400}, t:['artPoison','蠱器腐息','攻擊命中 30% 附加中毒，並低機率封鎖敵方靈脈。'] },
-      seal:     { f:{def:120,mp:100}, t:['artSeal','封印寶璽','攻擊命中 28% 附加「封印」（屬性下降＋施法失敗）。'] },
-      charm:    { f:{matk:135,spd:25}, t:['artCharm','魅影寶鏡','攻擊命中 26% 附加「魅惑」（敵方混亂自攻）。'] },
-      dispel:   { f:{hp:600,mp:110}, t:['artDispel','解咒靈環','我方每回合額外 +8 靈力；受到的治療 +20%。'] },
-      array:    { f:{hp:700,def:130}, t:['artArray','陣盤運籌','戰鬥開始我方全體獲得 18% 最大氣血護盾；光環攻防 +6%。'] }
+      sword:    { f:{atk:120,spd:20} },
+      flame:    { f:{atk:100,matk:110} },
+      frost:    { f:{def:90,mp:80} },
+      heal:     { f:{hp:520,mp:90} },
+      guardian: { f:{hp:640,def:110} },
+      demon:    { f:{matk:130,hp:380} },
+      poison:   { f:{matk:125,hp:400} },
+      seal:     { f:{def:120,mp:100} },
+      charm:    { f:{matk:135,spd:25} },
+      dispel:   { f:{hp:600,mp:110} },
+      array:    { f:{hp:700,def:130} }
     };
+
+    /* ---- 五行專屬效果模組（同流派不同五行 → 效果完全不同）---- */
+    const ELEMENT_FX_MOD = {
+      metal: { label:'庚金破軍', fx:{ ignoreDef:.10, executeBonus:{ thr:.30, mult:.35 } }, desc:'無視防禦＋斬殺低血目標' },
+      wood:  { label:'乙木噬生', fx:{ lifesteal:.12, healTaken:.14, hpRegenPct:.025 }, desc:'吸血、治療強化與自身再生' },
+      water: { label:'北冥寒淵', fx:{ freezeOnHit:.16, slowOnHit:{ chance:.22, value:.14 }, mpRegenFlat:7 }, desc:'冰凍減速＋靈力回流' },
+      fire:  { label:'業火燎原', fx:{ burnOnHit:.28, critBonus:.05, burnSpreadOnCrit:true }, desc:'灼燒蔓延與暴擊增益' },
+      earth: { label:'坤土磐壁', fx:{ dmgReduce:.09, reflect:.10, startShieldPct:.18 }, desc:'減傷、反震與開場護盾' }
+    };
+
+    /* ---- 流派核心機制（同五行不同流派 → 效果完全不同）---- */
+    const SCHOOL_FX_CORE = {
+      sword:    { label:'劍心連斬', fx:{ extraAttack:{ c:.32, m:.60 }, critBonus:.04 } },
+      flame:    { label:'焰魂爆燃', fx:{ burnOnHit:.18, critDmg:.20 } },
+      frost:    { label:'寒淵壓制', fx:{ enemySlowAura:.08, mpRegenFlat:5 } },
+      heal:     { label:'長生恩澤', fx:{ healTaken:.16, hpRegenPct:.03, healLowestAllyPct:.04 } },
+      guardian: { label:'磐壁不壞', fx:{ dmgReduce:.08, reflect:.09, startShieldPct:.22 } },
+      demon:    { label:'噬魂奪元', fx:{ lifesteal:.15, drainMP:7 } },
+      poison:   { label:'蠱毒腐脈', fx:{ poisonOnHit:.38, mpSeepOnHit:{ chance:.20, value:.10 } } },
+      seal:     { label:'封印法印', fx:{ sealOnHit:{ chance:.28, statReduce:.12, castFail:.20 }, mpSeepOnHit:{ chance:.14, value:.12 } } },
+      charm:    { label:'魅影惑心', fx:{ charmOnHit:{ chance:.24, castFail:.14 }, critBonus:.05 } },
+      dispel:   { label:'解咒清輝', fx:{ cleansePerTurn:1, hpRegenPct:.03, mpRegenFlat:5 } },
+      array:    { label:'陣樞運籌', fx:{ auraShieldPct:.10, teamAtkMatkDefAura:.06, arrayFieldDmgPct:.16 } }
+    };
+
+    /* ---- 法術五行修飾（輸出型：狀態／穿透／吸取各異）---- */
+    const ELEMENT_SPELL_MOD = {
+      metal: { multMul:1.08, ignore:.14, st:[['armor_break',.75,2,.25]], fx:{ executeBonus:{ thr:.35, mult:.25 } }, desc:'破甲 -25%、無視 14% 防禦並斬殺低血目標' },
+      wood:  { drain:16, st:[['poison',.85,3]], fx:{ lifesteal:.10, hpRegenPct:.02 }, desc:'吸取 16 靈力、附加中毒並小幅吸血再生' },
+      water: { multMul:.94, st:[['freeze',.40,1],['slow',1,2,.22]], fx:{ mpRegenFlat:8 }, desc:'冰凍＋減速 -22%，施法後靈力回流' },
+      fire:  { multMul:1.05, st:[['burn',.90,3]], fx:{ critBonus:.06 }, desc:'高機率灼燒 3 回合並提升暴擊率' },
+      earth: { shieldPct:.20, st:[['dmg_reduce',1,3,.22]], fx:{ dmgReduce:.08 }, desc:'附帶護盾、22% 傷害減免與自身減傷' }
+    };
+
+    /* ---- 法術五行修飾（治療／護盾型：輔助差異化，避免同質）---- */
+    const ELEMENT_SUPPORT_MOD = {
+      metal: { healMul:1.04, cleanse:true, st:[['dmg_reduce',1,3,.20]], fx:{ dmgReduce:.06 }, desc:'淨化負面並附加 20% 傷害減免' },
+      wood:  { healMul:1.16, st:[['regen',1,3]], fx:{ hpRegenPct:.025 }, desc:'治療量 +16% 並附加 3 回合再生' },
+      water: { healMul:1.06, st:[['dmg_reduce',1,3,.24]], fx:{ mpRegenFlat:9 }, desc:'治療量 +6%、24% 減傷與靈力回流' },
+      fire:  { healMul:.92, st:[], fx:{ critBonus:.08, burnOnHit:.15 }, desc:'治療略低，但換取暴擊率與灼燒反制' },
+      earth: { shieldPct:.24, healMul:1.0, st:[['dmg_reduce',1,3,.26]], fx:{ startShieldPct:.15 }, desc:'附加 24% 減傷、護盾與開場自身護盾' }
+    };
+
+    /* ---- 法器五行簽名層（第三軸：使同流派同五行的不同法器也有特色）---- */
+    const ELEMENT_ART_SIGNATURE = {
+      metal: { fx:{ critDmg:.25 } },
+      wood:  { fx:{ openingHealPct:.10 } },
+      water: { fx:{ spellCostSaveChance:.20 } },
+      fire:  { fx:{ stunOnCritChance:.18 } },
+      earth: { fx:{ auraShieldPct:.08 } }
+    };
+
+    /* ---- fx 上限（避免 UR 三件套疊到失控）---- */
+    const FX_CAPS = { lifesteal:.45, drainMP:30, dmgReduce:.35, reflect:.35, critBonus:.25, critDmg:.60, ignoreDef:.45, healTaken:.50,
+      hpRegenPct:.10, mpRegenFlat:24, burnOnHit:.80, poisonOnHit:.85, freezeOnHit:.50, cleansePerTurn:3, teamAtkMatkDefAura:.22,
+      auraShieldPct:.35, arrayFieldDmgPct:.45, startShieldPct:.45, openingHealPct:.30, spellCostSaveChance:.45, stunOnCritChance:.40 };
+
+    const FX_RARITY_FACTOR = { UR: 1, SSR: .74, SR: .5 };
+    function round3(v) { return Math.round((v || 0) * 1000) / 1000; }
+    function pctTxt(v) { return Math.round((v || 0) * 100) + '%'; }
+
+    /* fx 依稀有度／側重縮放（布林旗標僅中高階保留） */
+    function scaleFX(fx, factor) {
+      const out = {};
+      if (!fx) return out;
+      Object.keys(fx).forEach(k => {
+        const v = fx[k];
+        if (typeof v === 'number') out[k] = round3(v * factor);
+        else if (typeof v === 'boolean') { if (v && factor >= .5) out[k] = true; }
+        else if (v && typeof v === 'object') { const s = {}; Object.keys(v).forEach(sk => { s[sk] = round3((v[sk] || 0) * factor); }); out[k] = s; }
+      });
+      return out;
+    }
+
+    /* fx 合併（同鍵加算並套用上限） */
+    function mergeFX(a, b) {
+      const out = {};
+      [a || {}, b || {}].forEach(src => {
+        Object.keys(src).forEach(k => {
+          const v = src[k];
+          if (v === undefined || v === null) return;
+          if (typeof v === 'boolean') { out[k] = !!(out[k] || v); return; }
+          if (typeof v === 'number') { out[k] = round3((out[k] || 0) + v); return; }
+          const sub = Object.assign({}, out[k] || {});
+          Object.keys(v).forEach(sk => { sub[sk] = round3((sub[sk] || 0) + (v[sk] || 0)); });
+          out[k] = sub;
+        });
+      });
+      for (const k in FX_CAPS) if (typeof out[k] === 'number') out[k] = Math.min(FX_CAPS[k], out[k]);
+      return out;
+    }
+
+    /* fx → 說明文字（由實際數值組出，確保每件法寶描述皆不重複） */
+    function describeFX(fx) {
+      if (!fx) return '';
+      const p = [];
+      if (fx.extraAttack && fx.extraAttack.c > 0) p.push('普攻後 ' + pctTxt(fx.extraAttack.c) + ' 追加 ' + pctTxt(fx.extraAttack.m || .6) + ' 威力斬擊');
+      if (fx.critBonus) p.push('暴擊率 +' + pctTxt(fx.critBonus));
+      if (fx.critDmg) p.push('暴擊傷害 +' + pctTxt(fx.critDmg));
+      if (fx.ignoreDef) p.push('無視目標 ' + pctTxt(fx.ignoreDef) + ' 防禦');
+      if (fx.executeBonus && fx.executeBonus.thr > 0) p.push('對生命低於 ' + pctTxt(fx.executeBonus.thr) + ' 者傷害 +' + pctTxt(fx.executeBonus.mult));
+      if (fx.lifesteal) p.push('攻擊吸血 ' + pctTxt(fx.lifesteal));
+      if (fx.drainMP) p.push('攻擊吸取 ' + Math.round(fx.drainMP) + ' 靈力');
+      if (fx.healTaken) p.push('受到的治療 +' + pctTxt(fx.healTaken));
+      if (fx.hpRegenPct) p.push('每回合回復自身 ' + pctTxt(fx.hpRegenPct) + ' 氣血');
+      if (fx.mpRegenFlat) p.push('每回合法力額外 +' + Math.round(fx.mpRegenFlat));
+      if (fx.dmgReduce) p.push('受到傷害 -' + pctTxt(fx.dmgReduce));
+      if (fx.reflect) p.push('反彈 ' + pctTxt(fx.reflect) + ' 傷害');
+      if (fx.startShieldPct) p.push('開場自身 ' + pctTxt(fx.startShieldPct) + ' 最大氣血護盾');
+      if (fx.auraShieldPct) p.push('開場全隊 ' + pctTxt(fx.auraShieldPct) + ' 最大氣血護盾');
+      if (fx.openingHealPct) p.push('開場全隊回復 ' + pctTxt(fx.openingHealPct) + ' 氣血');
+      if (fx.teamAtkMatkDefAura) p.push('我方光環物攻／法強／防禦 +' + pctTxt(fx.teamAtkMatkDefAura));
+      if (fx.arrayFieldDmgPct) p.push('每回合以陣法侵蝕敵方 ' + pctTxt(fx.arrayFieldDmgPct) + ' 傷害');
+      if (fx.burnOnHit) p.push('命中 ' + pctTxt(fx.burnOnHit) + ' 灼燒');
+      if (fx.poisonOnHit) p.push('命中 ' + pctTxt(fx.poisonOnHit) + ' 中毒');
+      if (fx.freezeOnHit) p.push('命中 ' + pctTxt(fx.freezeOnHit) + ' 冰凍');
+      if (fx.slowOnHit && fx.slowOnHit.chance > 0) p.push('命中 ' + pctTxt(fx.slowOnHit.chance) + ' 減速 ' + pctTxt(fx.slowOnHit.value));
+      if (fx.armorBreakOnHit && fx.armorBreakOnHit.chance > 0) p.push('命中 ' + pctTxt(fx.armorBreakOnHit.chance) + ' 破甲 -' + pctTxt(fx.armorBreakOnHit.value));
+      if (fx.sealOnHit && fx.sealOnHit.chance > 0) p.push('命中 ' + pctTxt(fx.sealOnHit.chance) + ' 封印（屬性 -' + pctTxt(fx.sealOnHit.statReduce) + '、施法失敗 +' + pctTxt(fx.sealOnHit.castFail) + '）');
+      if (fx.charmOnHit && fx.charmOnHit.chance > 0) p.push('命中 ' + pctTxt(fx.charmOnHit.chance) + ' 魅惑（敵方自攻、施法失敗 +' + pctTxt(fx.charmOnHit.castFail) + '）');
+      if (fx.mpSeepOnHit && fx.mpSeepOnHit.chance > 0) p.push('命中 ' + pctTxt(fx.mpSeepOnHit.chance) + ' 封鎖靈脈（回藍 -' + pctTxt(fx.mpSeepOnHit.value) + '）');
+      if (fx.cleansePerTurn) p.push('每回合淨化 ' + Math.round(fx.cleansePerTurn) + ' 個負面狀態');
+      if (fx.healLowestAllyPct) p.push('每回合治療最低血友軍 ' + pctTxt(fx.healLowestAllyPct) + ' 最大氣血');
+      if (fx.spellCostSaveChance) p.push('施法時 ' + pctTxt(fx.spellCostSaveChance) + ' 機率不耗靈力');
+      if (fx.stunOnCritChance) p.push('暴擊時 ' + pctTxt(fx.stunOnCritChance) + ' 眩暈目標');
+      if (fx.burnSpreadOnCrit) p.push('暴擊時灼燒蔓延至另一名敵人');
+      if (fx.enemySlowAura) p.push('開場敵方全體速度 -' + pctTxt(fx.enemySlowAura));
+      return p.join('；');
+    }
 
     function scaleBonus(b, factor) { const o = {}; for (const k in b) o[k] = Math.round(b[k] * factor * 1000) / 1000; return o; }
     function scaleFlat(f, factor) { const o = {}; for (const k in f) o[k] = Math.floor(f[k] * factor); return o; }
@@ -1215,40 +1411,78 @@
     (function expandGeneratedEquipment() {
       const ELEMENTS = ['metal', 'wood', 'water', 'fire', 'earth'];
       const SCHOOLS = Object.keys(SCHOOL_CONFIG);
-      const FACTOR = { UR: 1, SSR: .72, SR: .5 };
+      const UR_EMPHASIS = ['school', 'element'];   // UR 兩種側重變體：效果不再相同
 
-      function mkTechnique(el, sc, rarity, v) {
+      function mkTechnique(el, sc, rarity, v, emphasis) {
         const tpl = GEN_TECH_TPL[sc];
+        const core = SCHOOL_FX_CORE[sc] || { fx:{}, label:'' };
+        const mod = ELEMENT_FX_MOD[el] || { fx:{}, label:'' };
+        const base = FX_RARITY_FACTOR[rarity] || .5;
+        const wCore = emphasis === 'element' ? .78 : 1;   // 側重：偏流派核心或偏五行模組
+        const wEl = emphasis === 'school' ? .78 : 1;
+        const fx = mergeFX(scaleFX(core.fx, base * wCore), scaleFX(mod.fx, base * wEl));
         const tag = GEN_ELEMENT_TAG[el][v % 3];
-        const suf = GEN_SUFFIX[(ELEMENTS.indexOf(el) + SCHOOLS.indexOf(sc) + v) % GEN_SUFFIX.length];
+        const suf = GEN_SUFFIX[(ELEMENTS.indexOf(el) * 2 + SCHOOLS.indexOf(sc) + v) % GEN_SUFFIX.length];
         return { id: 'gte_' + rarity.toLowerCase() + '_' + el + '_' + sc + '_' + v, name: '《' + tag + GEN_TECH_NAME[sc] + '·' + suf + '》', rarity: rarity, category: 'techniques', icon: GEN_ICON[sc], school: sc, element: el,
-          statBonus: scaleBonus(tpl.b, FACTOR[rarity]), passiveId: tpl.p[0], passiveName: tpl.p[1], passiveDesc: tpl.p[2] };
+          statBonus: scaleBonus(tpl.b, base), fx: fx, passiveId: 'fxp_' + sc + '_' + el + '_' + v, passiveName: core.label + '·' + mod.label, passiveDesc: describeFX(fx) };
       }
-      function mkSpell(el, sc, rarity, v) {
+
+      function mkSpell(el, sc, rarity, v, emphasis) {
         const tpl = GEN_SPELL_TPL[sc];
+        const mod = ELEMENT_SPELL_MOD[el] || {};
+        const sup = ELEMENT_SUPPORT_MOD[el] || {};
+        const base = FX_RARITY_FACTOR[rarity] || .5;
+        const wCore = emphasis === 'element' ? .82 : 1;
+        const isSupport = (tpl.heal || 0) > 0 || tpl.power === 'shield';
+
+        let mult, healMult = 0, statuses = [], fx = {}, descParts = [];
+        if (isSupport) {
+          // 治療／護盾型：五行修飾改為淨化、再生、減傷、護盾等輔助差異
+          const shieldScale = sup.shieldPct ? (sup.shieldPct / .20) : 1;
+          mult = Math.round((tpl.mult || .24) * (.85 + .15 * base) * shieldScale * 100) / 100;
+          healMult = Math.round((tpl.heal || 0) * (sup.healMul || 1) * (.8 + .2 * base) * 100) / 100;
+          statuses = (sup.st || []).slice();
+          fx = scaleFX(sup.fx || {}, base);
+          descParts.push('五行輔助：' + sup.desc);
+        } else {
+          mult = Math.round(tpl.mult * (.82 + .18 * base * wCore) * (mod.multMul || 1) * 100) / 100;
+          statuses = (mod.st || []).slice();
+          fx = scaleFX(mod.fx || {}, base);
+          descParts.push('五行修飾：' + mod.desc);
+        }
+
         const tag = GEN_ELEMENT_TAG[el][v % 3];
+        const core = SCHOOL_FX_CORE[sc] || { label:'' };
         return { id: 'gsp_' + rarity.toLowerCase() + '_' + el + '_' + sc + '_' + v, name: '【' + tag + GEN_SPELL_NAME[sc] + '】', rarity: rarity, category: 'spells', icon: GEN_ICON[sc], school: sc, element: el,
-          mpCost: Math.round(tpl.cost * (0.75 + 0.25 * FACTOR[rarity])), cooldown: tpl.cd, multiplier: Math.round(tpl.mult * (0.8 + 0.2 * FACTOR[rarity]) * 100) / 100,
-          powerStat: tpl.power || 'none', targetType: tpl.target, hits: tpl.hits || 1, healMult: Math.round((tpl.heal || 0) * FACTOR[rarity] * 100) / 100, cleanse: !!tpl.cleanse,
-          drainMP: Math.round((tpl.drain || 0) * FACTOR[rarity]), ignoreDefPct: tpl.ignore || 0, healSelf: tpl.healSelf || 0,
-          statuses: (tpl.st || []).map(x => ({ id: x[0], chance: x[1], duration: x[2], value: x.length > 3 ? x[3] : undefined })), desc: tpl.desc };
+          mpCost: Math.round(tpl.cost * (.75 + .25 * base)), cooldown: tpl.cd, multiplier: mult, powerStat: tpl.power || 'none', targetType: tpl.target,
+          hits: tpl.hits || 1, healMult: healMult, cleanse: !!tpl.cleanse, drainMP: Math.round((mod.drain || 0) * (.6 + .4 * base)), ignoreDefPct: mod.ignore || 0, healSelf: 0,
+          statuses: statuses.map(x => ({ id: x[0], chance: x[1], duration: x[2], value: x.length > 3 ? x[3] : undefined })), fx: fx,
+          desc: '威力 ' + Math.round(mult * 100) + '%｜' + core.label + '｜' + descParts.join('｜') + (describeFX(fx) ? '｜附加：' + describeFX(fx) : '') };
       }
-      function mkArtifact(el, sc, rarity, v) {
+
+      function mkArtifact(el, sc, rarity, v, emphasis) {
         const tpl = GEN_ART_TPL[sc];
+        const core = SCHOOL_FX_CORE[sc] || { fx:{}, label:'' };
+        const mod = ELEMENT_FX_MOD[el] || { fx:{}, label:'' };
+        const sig = ELEMENT_ART_SIGNATURE[el] || { fx:{} };
+        const base = FX_RARITY_FACTOR[rarity] || .5;
+        const wCore = emphasis === 'element' ? .80 : 1;
+        const wEl = emphasis === 'school' ? .78 : 1;
+        const fx = mergeFX(mergeFX(scaleFX(core.fx, base * wCore), scaleFX(mod.fx, base * wEl)), scaleFX(sig.fx, base));
         const tag = GEN_ELEMENT_TAG[el][v % 3];
         return { id: 'gar_' + rarity.toLowerCase() + '_' + el + '_' + sc + '_' + v, name: tag + GEN_ART_NAME[sc], rarity: rarity, category: 'artifacts', icon: GEN_ICON[sc], school: sc, element: el,
-          flatBonus: scaleFlat(tpl.f, FACTOR[rarity]), triggerId: tpl.t[0], triggerName: tpl.t[1], triggerDesc: tpl.t[2] };
+          flatBonus: scaleFlat(tpl.f, base), fx: fx, triggerId: 'fxa_' + sc + '_' + el + '_' + v, triggerName: core.label + '·' + mod.label, triggerDesc: describeFX(fx) };
       }
 
       ELEMENTS.forEach(el => SCHOOLS.forEach(sc => {
-        for (let v = 0; v < 2; v++) {   // UR ×3（每流派每屬性 3 種變體，覆蓋極廣）
-          GAME_DB.techniques.push(mkTechnique(el, sc, 'UR', v));
-          GAME_DB.spells.push(mkSpell(el, sc, 'UR', v));
-          GAME_DB.artifacts.push(mkArtifact(el, sc, 'UR', v));
-        }
-        GAME_DB.techniques.push(mkTechnique(el, sc, 'SSR', 2));   // SSR／SR 中階覆蓋
-        GAME_DB.spells.push(mkSpell(el, sc, 'SR', 3));
-        GAME_DB.artifacts.push(mkArtifact(el, sc, 'SR', 4));
+        UR_EMPHASIS.forEach((emph, i) => {          // UR ×2 種側重變體（效果不同）
+          GAME_DB.techniques.push(mkTechnique(el, sc, 'UR', i, emph));
+          GAME_DB.spells.push(mkSpell(el, sc, 'UR', i, emph));
+          GAME_DB.artifacts.push(mkArtifact(el, sc, 'UR', i, emph));
+        });
+        GAME_DB.techniques.push(mkTechnique(el, sc, 'SSR', 2, 'school'));   // SSR／SR 中階覆蓋
+        GAME_DB.spells.push(mkSpell(el, sc, 'SR', 3, 'element'));
+        GAME_DB.artifacts.push(mkArtifact(el, sc, 'SR', 4, 'element'));
       }));
     })();
 
@@ -1439,7 +1673,7 @@
 
     const SaveManager = {
       save() {
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify({ version: '4.0.0', lastSaveTime: new Date().toISOString(), state: PlayerState })); }
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify({ version: '4.1.0', lastSaveTime: new Date().toISOString(), state: PlayerState })); }
         catch (e) { console.warn('存檔失敗：', e); }
       },
       load() {
@@ -1456,7 +1690,7 @@
       },
       reset() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); },
       exportString() {
-        try { return btoa(unescape(encodeURIComponent(JSON.stringify({ version: '4.0.0', lastSaveTime: new Date().toISOString(), state: PlayerState })))); }
+        try { return btoa(unescape(encodeURIComponent(JSON.stringify({ version: '4.1.0', lastSaveTime: new Date().toISOString(), state: PlayerState })))); }
         catch (e) { UIManager.showToast('匯出失敗：' + e.message, 'error'); return ''; }
       },
       importString(str) {
@@ -2243,7 +2477,7 @@
     };
 
     const CombatEngine = {
-      activeSessionId: 0, units: [], finished: false, autoMode: true, userSetAuto: false, speedMult: 1,
+      activeSessionId: 0, units: [], finished: false, autoMode: true, userSetAuto: false, speedMult: 1, turboFactor: 1,   /* 【修改】turboFactor：隱藏天機超速倍率 */
       totalActions: 0, stageNumber: 1, regionId: 'r1', pendingResolve: null, manualTargetBid: null, arrayFields: [],
 
       createUnit(cfg) {
@@ -2252,7 +2486,7 @@
           talentId: cfg.db.talentId || null, mech: cfg.db.mech || null, isBoss: !!cfg.inst.boss, stats: cfg.stats,
           hp: cfg.stats.maxHp, mp: Math.floor(cfg.stats.maxMp * 0.5), shield: 0, shieldTurns: 0,
           spellCooldown: 0, actionGauge: Math.random() * 40, buffs: [], isDead: false,
-          critBonus: 0, burnAura: 0, onceFlags: {}, nilinStacks: 0, markTargetId: null, markStacks: 0, firstRoundBoost: true, schoolStacks: {}
+          critBonus: 0, burnAura: 0, onceFlags: {}, nilinStacks: 0, markTargetId: null, markStacks: 0, firstRoundBoost: true, schoolStacks: {}, fx: {}
         };
         const tInst = findItem(unit.inv, 'techniques', unit.inst.equippedTechnique);
         const sInst = findItem(unit.inv, 'spells', unit.inst.equippedSpell);
@@ -2279,6 +2513,15 @@
         });
         return stacks;
       },
+
+      /* =====【新增】通用法寶效果（fx）彙總：功法＋法術＋法器全部資料化，引擎統一讀取 ===== */
+      computeFX(unit) {
+        return mergeFX(mergeFX(unit.techDb ? unit.techDb.fx : null, unit.spellDb ? unit.spellDb.fx : null), unit.artDb ? unit.artDb.fx : null);
+      },
+      fxOf(unit) { return (unit && unit.fx) || {}; },
+      fxNum(unit, key) { const v = this.fxOf(unit)[key]; return typeof v === 'number' ? v : 0; },
+      fxObj(unit, key) { const v = this.fxOf(unit)[key]; return (v && typeof v === 'object') ? v : null; },
+      fxFlag(unit, key) { return !!this.fxOf(unit)[key]; },
 
       stackOf(unit, school) { const s = unit.schoolStacks || {}; return s[school] || 0; },
 
@@ -2347,8 +2590,8 @@
 
         if (!this.units.length) { UIManager.showToast('無法建立戰場（資料異常），請重新整理。', 'error'); this.finished = true; return; }
 
-        // 建立單位後立即計算流派疊層（供後續所有機率判定）
-        this.units.forEach(u => { u.schoolStacks = this.computeSchoolStacks(u); });
+        // 建立單位後立即計算流派疊層與通用 fx（供後續所有機率判定）
+        this.units.forEach(u => { u.schoolStacks = this.computeSchoolStacks(u); u.fx = this.computeFX(u); });
 
         UIManager.enterBattleArena(stageNumber);
         this.applyOnBattleStart(sessionId);
@@ -2401,6 +2644,26 @@
             const sv = Math.floor(u.stats.maxHp * u.mech.startShield);
             u.shield += sv; u.shieldTurns = Math.max(u.shieldTurns, 4);
             UIManager.logCombat('【' + u.db.talentName + '】' + u.db.name + '張開 ' + sv + ' 點護盾。', 'log-gold');
+          }
+
+          /* =====【新增】通用 fx 開場效果（自身護盾／全隊護盾／全隊治療／敵方減速光環）===== */
+          const fxSelfShield = this.fxNum(u, 'startShieldPct');
+          if (fxSelfShield > 0) { u.shield += Math.floor(u.stats.maxHp * fxSelfShield); u.shieldTurns = Math.max(u.shieldTurns, 4); }
+          const fxTeamShield = this.fxNum(u, 'auraShieldPct');
+          if (fxTeamShield > 0) {
+            const sv = Math.floor(u.stats.maxHp * fxTeamShield);
+            this.units.filter(x => !x.isDead && x.side === u.side).forEach(ally => { ally.shield += sv; ally.shieldTurns = Math.max(ally.shieldTurns, 4); });
+            UIManager.logCombat('【' + (u.techDb ? u.techDb.passiveName : '法寶光環') + '】' + u.db.name + '張開陣護，全隊獲得 ' + sv + ' 點護盾！', 'log-gold');
+          }
+          const fxOpenHeal = this.fxNum(u, 'openingHealPct');
+          if (fxOpenHeal > 0) {
+            this.units.filter(x => !x.isDead && x.side === u.side).forEach(ally => this.healUnit(null, ally, Math.floor(ally.stats.maxHp * fxOpenHeal)));
+            UIManager.logCombat('【靈樞開場】' + u.db.name + '引靈露灑落，全隊回復氣血。', 'log-heal');
+          }
+          const fxAuraSlow = this.fxNum(u, 'enemySlowAura');
+          if (fxAuraSlow > 0) {
+            enemies.forEach(foe => this.addBuff(foe, { id: 'slow', name: '寒淵壓制', type: 'debuff', icon: this.statusIcon('slow'), duration: 99, value: clamp(fxAuraSlow, 0, .35) }));
+            UIManager.logCombat('【寒淵壓制】' + u.db.name + '布下寒淵，敵方全體速度下降。', 'log-warn');
           }
 
           // 法器開場（光環護盾／全隊治療以資料表驅動，其餘保留個別特效）
@@ -2540,6 +2803,42 @@
           if (mpv > 0) unit.mp = Math.min(unit.stats.maxMp, unit.mp + mpv);
         }
 
+        /* =====【新增】通用 fx：每回合回血／回藍／淨化／治療友軍／陣法侵蝕 ===== */
+        if (!unit.isDead) {
+          const hpPct = this.fxNum(unit, 'hpRegenPct');
+          if (hpPct > 0) this.healUnit(null, unit, Math.floor(unit.stats.maxHp * hpPct));
+          const mpFlat = this.fxNum(unit, 'mpRegenFlat');
+          if (mpFlat > 0) unit.mp = Math.min(unit.stats.maxMp, unit.mp + this.mpRegenAmount(unit, mpFlat));
+
+          let cleanseN = Math.floor(this.fxNum(unit, 'cleansePerTurn'));
+          while (cleanseN-- > 0) {
+            const idx = unit.buffs.findIndex(b => b.type === 'debuff');
+            if (idx === -1) break;
+            const rmv = unit.buffs.splice(idx, 1)[0];
+            UIManager.logCombat('【解咒清輝】清除 ' + unit.db.name + ' 的「' + rmv.name + '」。', 'log-heal');
+          }
+
+          const healAllyPct = this.fxNum(unit, 'healLowestAllyPct');
+          if (healAllyPct > 0) {
+            const allies = this.units.filter(u => !u.isDead && u.side === unit.side);
+            if (allies.length) {
+              const lowest = allies.slice().sort((a, b) => (a.hp / a.stats.maxHp) - (b.hp / b.stats.maxHp))[0];
+              this.healUnit(unit, lowest, Math.floor(lowest.stats.maxHp * healAllyPct));
+            }
+          }
+
+          const fieldDmg = this.fxNum(unit, 'arrayFieldDmgPct');
+          if (fieldDmg > 0) {
+            const foes = this.units.filter(u => !u.isDead && u.side !== unit.side);
+            const t = pickRandom(foes);
+            if (t) {
+              const dmg = Math.floor((this.getAtk(unit) + this.getMatk(unit)) * 0.5 * fieldDmg);
+              this.applyTrueDamage(t, dmg);
+              UIManager.logCombat('【陣樞運籌】陣法運轉，' + t.db.name + '受到 ' + dmg + ' 點陣法傷害。', 'log-spell');
+            }
+          }
+        }
+
         // 陣法場域：每回合對敵方隨機目標造成物理／法術／混傷
         const fields = this.arrayFields.filter(f => f.side === unit.side && f.untilAction > this.totalActions);
         if (fields.length && !unit.isDead) {
@@ -2639,7 +2938,7 @@
         UIManager.renderBattleUnits();
       },
 
-      /* ===== 光環加成彙總（含陣法／解咒流派疊層）===== */
+      /* ===== 光環加成彙總（含陣法／解咒流派疊層與通用 fx 光環）===== */
       auraBonus(unit, kind) {
         let bonus = 0;
         this.units.filter(u => !u.isDead && u.side === unit.side).forEach(a => {
@@ -2656,6 +2955,9 @@
             if (kind === 'atk' || kind === 'matk') bonus += 0.08;
             if (kind === 'mpRegen') bonus += 6;
           }
+          // 【新增】通用 fx 陣法光環（依五行×流派產生器）
+          const fxAura = this.fxNum(a, 'teamAtkMatkDefAura');
+          if (fxAura > 0 && (kind === 'atk' || kind === 'matk' || kind === 'def')) bonus += Math.min(.25, fxAura);
           // 陣法流派：攻防光環（依疊層）
           const arr = this.stackOf(a, 'array');
           if (arr > 0 && (kind === 'atk' || kind === 'matk' || kind === 'def')) bonus += Math.min(.20, .06 + .05 * (arr - 1));
@@ -2706,12 +3008,13 @@
         const pid = unit.techDb ? unit.techDb.passiveId : null;
         if (pid && TECH_CRIT_BONUS[pid]) c += TECH_CRIT_BONUS[pid];
         if (unit.mech && unit.mech.critBonus) c += unit.mech.critBonus;   // 妖魔天賦暴擊
+        c += this.fxNum(unit, 'critBonus');                               // 【新增】通用 fx 暴擊率
         c += this.schoolVal(unit, 'flame', 'critBonus') + this.schoolVal(unit, 'sword', 'critBonus');
         return clamp(c, 0, 0.95);
       },
 
       getCritDmgMult(unit) {
-        let m = 1.5;
+        let m = 1.5 + this.fxNum(unit, 'critDmg');                        // 【新增】通用 fx 暴擊傷害
         if (unit.artDb && ART_CRIT_DMG[unit.artDb.id]) m += ART_CRIT_DMG[unit.artDb.id];
         return m;
       },
@@ -2724,6 +3027,7 @@
         if (unit.talentId === 'youquan_xihun') p += 0.15;
         if (unit.talentId === 'xueteng_guhuang') p += 0.32;
         if (unit.mech && unit.mech.lifesteal) p += unit.mech.lifesteal;   // 妖魔吸血天賦
+        p += this.fxNum(unit, 'lifesteal');                               // 【新增】通用 fx 吸血
         return p;
       },
 
@@ -2735,6 +3039,7 @@
         if (unit.talentId === 'youquan_xihun') d += 12;
         if (unit.talentId === 'xueteng_guhuang') d += 12;
         if (unit.mech && unit.mech.drainMP) d += unit.mech.drainMP;       // 妖魔吸藍天賦
+        d += this.fxNum(unit, 'drainMP');                                 // 【新增】通用 fx 吸藍
         return d;
       },
 
@@ -2747,6 +3052,8 @@
         if (isPhysical && unit.mech && unit.mech.reflect) p = Math.max(p, unit.mech.reflect);   // 妖魔反傷天賦
         const gr = this.schoolVal(unit, 'guardian', 'reflect');
         if (gr > 0) p = Math.max(p, gr);                                  // 磐守流派疊層反傷
+        const fxr = this.fxNum(unit, 'reflect');                          // 【新增】通用 fx 反震（任意傷害）
+        if (fxr > 0) p = Math.max(p, fxr);
         return p;
       },
 
@@ -2805,6 +3112,38 @@
           case 'arrayField': return allies;
           case 'selfShield': return [caster];
           default: return [];
+        }
+      },
+
+      /* =====【新增】通用 fx debuff：灼燒／中毒／冰凍／減速／破甲／封印／魅惑／靈脈封鎖 ===== */
+      applyFXDebuffs(caster, target) {
+        if (!target || target.isDead) return;
+        const burn = this.fxNum(caster, 'burnOnHit');
+        if (burn > 0 && Math.random() < burn) this.addBuff(target, { id: 'burn', name: '業火灼燒', type: 'debuff', icon: this.statusIcon('burn'), duration: 2 });
+        const poison = this.fxNum(caster, 'poisonOnHit');
+        if (poison > 0 && Math.random() < poison) this.addBuff(target, { id: 'poison', name: '蠱毒侵蝕', type: 'debuff', icon: this.statusIcon('poison'), duration: 3 });
+        const freeze = this.fxNum(caster, 'freezeOnHit');
+        if (freeze > 0 && Math.random() < freeze) {
+          this.addBuff(target, { id: 'freeze', name: '寒霜凍魄', type: 'debuff', icon: this.statusIcon('freeze'), duration: 1 });
+          UIManager.logCombat('【寒淵】' + target.db.name + '被冰凍，跳過下次行動！', 'log-warn');
+        }
+        const slow = this.fxObj(caster, 'slowOnHit');
+        if (slow && slow.chance > 0 && Math.random() < slow.chance) this.addBuff(target, { id: 'slow', name: '寒淵遲滯', type: 'debuff', icon: this.statusIcon('slow'), duration: 2, value: clamp(slow.value || .15, 0, .4) });
+        const brk = this.fxObj(caster, 'armorBreakOnHit');
+        if (brk && brk.chance > 0 && Math.random() < brk.chance) this.addBuff(target, { id: 'armor_break', name: '庚金破甲', type: 'debuff', icon: this.statusIcon('armor_break'), duration: 2, value: clamp(brk.value || .25, 0, .4) });
+        const seal = this.fxObj(caster, 'sealOnHit');
+        if (seal && seal.chance > 0 && Math.random() < seal.chance) {
+          this.addBuff(target, { id: 'seal', name: '封印法印', type: 'debuff', icon: this.statusIcon('seal'), duration: 3, value: clamp(seal.statReduce || .12, 0, .4), castFail: clamp(seal.castFail || .2, 0, .45) });
+          UIManager.logCombat('【封印】' + target.db.name + '被封印：屬性下降、施法失敗率上升。', 'log-warn');
+        }
+        const charm = this.fxObj(caster, 'charmOnHit');
+        if (charm && charm.chance > 0 && Math.random() < charm.chance) {
+          this.addBuff(target, { id: 'charm', name: '魅惑纏身', type: 'debuff', icon: this.statusIcon('charm'), duration: 3, value: 0, castFail: clamp(charm.castFail || .14, 0, .3) });
+          UIManager.logCombat('【魅惑】' + target.db.name + '陷入魅惑，可能攻擊我方。', 'log-warn');
+        }
+        const seep = this.fxObj(caster, 'mpSeepOnHit');
+        if (seep && seep.chance > 0 && Math.random() < seep.chance) {
+          this.addBuff(target, { id: 'mp_seep', name: '靈脈封鎖', type: 'debuff', icon: this.statusIcon('mp_seep'), duration: 2, value: clamp(seep.value || .10, 0, .35) });
         }
       },
 
@@ -2899,8 +3238,8 @@
             this.addBuff(target, { id: ex.id, name: '靈脈封鎖', type: 'debuff', icon: this.statusIcon(ex.id), duration: ex.duration, value: ex.value });
           }
 
-          // 流派疊層 debuff（蠱毒／封印／魅惑／業火／寒霜）
-          if (!target.isDead) this.applySchoolDebuffs(caster, target);
+          // 【新增】通用 fx debuff（五行×流派產生器之效果）＋流派疊層 debuff
+          if (!target.isDead) { this.applyFXDebuffs(caster, target); this.applySchoolDebuffs(caster, target); }
         }
 
         // 命中附帶灼燒（法器 / 妖魔光環 / 地域天時）
@@ -2919,13 +3258,17 @@
           if (pid === 'liusha_shijia' && remaining.length && Math.random() < 0.20) this.addBuff(pickRandom(remaining), { id: 'armor_break', name: '流沙蝕甲', type: 'debuff', icon: '💔', duration: 2, value: 0.20 });
         }
 
-        // 追加普攻（功法被動／妖魔連擊天賦／劍道流派疊層，資料表驅動）
+        // 追加普攻（功法被動／妖魔連擊天賦／劍道流派疊層／【新增】通用 fx，資料表驅動）
         if (!caster.isDead) {
           const pid = caster.techDb ? caster.techDb.passiveId : null;
           let extra = (pid && TECH_EXTRA_ATTACK[pid]) || (caster.mech ? caster.mech.extraAttack : null);
           if (!extra) {
             const c = this.schoolVal(caster, 'sword', 'extraAttack');
             if (c > 0) extra = { c: c, m: .65 };
+          }
+          if (!extra) {
+            const fxe = this.fxObj(caster, 'extraAttack');
+            if (fxe && fxe.c > 0) extra = { c: fxe.c, m: fxe.m || .6 };
           }
           const remaining = this.units.filter(u => !u.isDead && u.side !== caster.side);
           if (extra && remaining.length && Math.random() < extra.c) {
@@ -2955,7 +3298,10 @@
         }
 
         let cost = spell.mpCost;
-        if (caster.artDb && caster.artDb.id === 'a_ssr_01' && Math.random() < 0.35) { cost = 0; UIManager.logCombat('【乾坤挪移】山河社稷圖扭轉因果，本次施法不耗靈力！', 'log-gold'); }
+        /* 【新增】通用 fx：施法時機率不耗靈力（法器五行簽名層） */
+        const saveC = this.fxNum(caster, 'spellCostSaveChance');
+        if (saveC > 0 && Math.random() < saveC) { cost = 0; UIManager.logCombat('【靈樞節元】' + caster.db.name + '扭轉因果，本次施法不耗靈力！', 'log-gold'); }
+        else if (caster.artDb && caster.artDb.id === 'a_ssr_01' && Math.random() < 0.35) { cost = 0; UIManager.logCombat('【乾坤挪移】山河社稷圖扭轉因果，本次施法不耗靈力！', 'log-gold'); }
         else if (caster.techDb && caster.techDb.id === 't_ur_03' && Math.random() < 0.25) { cost = Math.floor(cost / 2); UIManager.logCombat('【星河迴轉】太虛星河迴轉訣減半靈力消耗。', 'log-spell'); }
         caster.stats.mp -= cost;
         caster.spellCooldown = spell.cooldown;
@@ -2995,7 +3341,7 @@
               if (idx === -1) break;
               t.buffs.splice(idx, 1); removed++;
             }
-            this.addBuff(t, { id: 'dispel_blessing', name: '解咒祝福', type: 'buff', icon: this.statusIcon('dispel_blessing'), duration: turns, value: { hpPct: this.schoolVal(caster, 'dispel', 'hpRegenPct'), mpFlat: this.schoolVal(caster, 'dispel', 'mpRegen') } });
+            this.addBuff(t, { id: 'dispel_blessing', name: '解咒祝福', type: 'buff', icon: this.statusIcon('dispel_blessing'), duration: turns, value: { hpPct: this.schoolVal(caster, 'dispel', 'hpRegenPct') || .04, mpFlat: this.schoolVal(caster, 'dispel', 'mpRegen') || 6 } });
           });
           UIManager.logCombat('【解咒】清除最多 ' + n + ' 個負面狀態，並獲得回血回藍祝福（' + turns + ' 回合）。', 'log-heal');
         }
@@ -3004,7 +3350,7 @@
         if (spell.targetType === 'arrayField') {
           const sv = Math.floor(caster.stats.maxHp * spell.multiplier * rm);
           targets.forEach(t => { t.shield += sv; t.shieldTurns = Math.max(t.shieldTurns, 4); });
-          this.addBuff(caster.side === caster.side ? targets[0] : targets[0], { id: 'array_guard', name: '陣法護佑', type: 'buff', icon: this.statusIcon('array_guard'), duration: spell.cooldown + 2, value: .10 });
+          this.addBuff(targets[0], { id: 'array_guard', name: '陣法護佑', type: 'buff', icon: this.statusIcon('array_guard'), duration: spell.cooldown + 2, value: .10 });
           const turns = spell.cooldown + 2;
           this.arrayFields.push({ side: caster.side, untilAction: this.totalActions + turns * 4, dmgPct: Math.max(.25, spell.multiplier || .35), powerStat: spell.powerStat === 'none' ? 'mixed' : spell.powerStat, name: spell.name });
           UIManager.logCombat('【陣法】展開陣域：全隊護盾 +' + sv + '，並每回合侵蝕敵方（' + turns + ' 回合）。', 'log-gold');
@@ -3031,8 +3377,8 @@
           });
         });
 
-        // 流派疊層 debuff（僅對敵向法術生效）
-        if (String(spell.targetType).indexOf('enemy') === 0) hitTargets.forEach(t => { if (!t.isDead) this.applySchoolDebuffs(caster, t); });
+        // 【新增】通用 fx debuff ＋ 流派疊層 debuff（僅對敵向法術生效）
+        if (String(spell.targetType).indexOf('enemy') === 0) hitTargets.forEach(t => { if (!t.isDead) { this.applyFXDebuffs(caster, t); this.applySchoolDebuffs(caster, t); } });
 
         // 收割重置冷卻（誅仙劍陣）
         if (spell.id === 's_ssr_01' && targets.some(t => t.isDead)) { caster.spellCooldown = 0; UIManager.logCombat('誅仙劍陣斬落一命，法術冷卻立即重置！', 'log-gold'); }
@@ -3128,6 +3474,7 @@
         const tIgnore = source.techDb ? TECH_IGNORE_DEF[source.techDb.passiveId] : null;
         if (tIgnore) ignorePct += tIgnore;                                  // 焚雲劍意等無視防禦
         if (source.mech && source.mech.ignoreDef) ignorePct += source.mech.ignoreDef;   // 妖魔破軍天賦
+        ignorePct += this.fxNum(source, 'ignoreDef');                       // 【新增】通用 fx 無視防禦
         ignorePct = Math.min(0.9, ignorePct);
         const effDef = this.getEffDef(target) * (1 - ignorePct);
         const reduction = effDef / (effDef + 400);
@@ -3152,12 +3499,18 @@
         const guardReduce = this.schoolVal(target, 'guardian', 'dmgReduce');
         if (guardReduce > 0) dmgTakenMult *= (1 - guardReduce);            // 磐守流派疊層減傷
         if (target.mech && target.mech.dmgReduce) dmgTakenMult *= (1 - target.mech.dmgReduce);   // 妖魔減傷天賦
+        const fxReduce = this.fxNum(target, 'dmgReduce');                  // 【新增】通用 fx 減傷
+        if (fxReduce > 0) dmgTakenMult *= (1 - clamp(fxReduce, 0, .4));
 
         // 狀態增傷（灼燒／中毒／魅惑目標）
         if ((source.talentId === 'liuyan_fenshan' || source.talentId === 'chilian_zengshang') && target.buffs.some(b => b.id === 'burn')) dmgTakenMult *= (source.talentId === 'chilian_zengshang' ? 1.18 : 1.12);
         if (source.talentId === 'wandu_chanshi' && target.buffs.some(b => b.id === 'poison')) dmgTakenMult *= 1.15;
         if (source.talentId === 'fuzhao_duzhu' && target.buffs.some(b => b.id === 'poison')) dmgTakenMult *= 1.12;
         if (source.talentId === 'huanyin_huoxin' && target.buffs.some(b => b.id === 'charm')) dmgTakenMult *= 1.12;
+
+        /* 【新增】通用 fx：對低血目標斬殺增傷（金系庚金破軍等） */
+        const exB = this.fxObj(source, 'executeBonus');
+        if (exB && exB.thr > 0 && target.hp / target.stats.maxHp < exB.thr) dmgTakenMult *= (1 + clamp(exB.mult || .25, 0, .8));
 
         // 打王流：劍意疊層與生命區間增傷
         let bossNote = '';
@@ -3221,7 +3574,20 @@
           target.nilinStacks = Math.min(5, target.nilinStacks + 1);
         }
 
-        // 暴擊附帶效果
+        /* 【新增】暴擊附帶通用 fx：眩暈機率、灼燒蔓延 */
+        if (isCrit && !target.isDead) {
+          const stunC = this.fxNum(source, 'stunOnCritChance');
+          if (stunC > 0 && Math.random() < stunC) {
+            this.addBuff(target, { id: 'stun', name: '雷震眩暈', type: 'debuff', icon: this.statusIcon('stun'), duration: 1 });
+            UIManager.logCombat('【雷震】' + target.db.name + '被暴擊震暈，跳過下次行動！', 'log-warn');
+          }
+          if (this.fxFlag(source, 'burnSpreadOnCrit')) {
+            const others = this.units.filter(u => !u.isDead && u.side !== source.side && u.battleId !== target.battleId);
+            if (others.length) { this.addBuff(pickRandom(others), { id: 'burn', name: '燎原蔓延', type: 'debuff', icon: '🔥', duration: 2 }); UIManager.logCombat('【業火燎原】灼燒蔓延至另一名敵人！', 'log-dmg'); }
+          }
+        }
+
+        // 暴擊附帶效果（天賦）
         if (isCrit) {
           if (!target.isDead && source.talentId === 'zidian_lianshan' && Math.random() < 0.30) {
             source.actionGauge += 400;
@@ -3303,6 +3669,8 @@
         const auraHeal = this.auraBonus(target, 'healTaken');
         if (auraHeal > 0) amt = Math.floor(amt * (1 + auraHeal));
         if (target.mech && target.mech.healTaken) amt = Math.floor(amt * (1 + target.mech.healTaken));   // 妖魔淨化天賦
+        const fxHeal = this.fxNum(target, 'healTaken');                                                 // 【新增】通用 fx 治療增傷
+        if (fxHeal > 0) amt = Math.floor(amt * (1 + clamp(fxHeal, 0, .6)));
         const before = target.hp;
         target.hp = Math.min(target.stats.maxHp, target.hp + amt);
         const healed = target.hp - before;
@@ -3400,14 +3768,106 @@
         r({ type: actionType, targetBid: targetBid || null });
       },
 
-      pause(ms) { return new Promise(res => setTimeout(res, Math.max(40, ms / this.speedMult))); }
+      /* 【修改】有效速度＝基礎速度 × 天機超速倍率；超速時縮短等待下限，確保 x10~x30 有感 */
+      pause(ms) {
+        const eff = Math.max(1, this.speedMult * (this.turboFactor || 1));
+        return new Promise(res => setTimeout(res, Math.max(eff > 3 ? 8 : 40, ms / eff)));
+      }
     };
+
+    /* =========================================================
+       [JS 區塊 6-2]【新增】閉關掃蕩管理器：按住連掃＋快速連點累加（免反覆壓按）
+       ========================================================= */
+    const SweepManager = {
+      holding: false, holdTimer: null, repeatTimer: null, btnEl: null, hudEl: null,
+      guardUntil: 0, sessionSweeps: 0, sessionStones: 0, sessionShards: 0, lastTapAt: 0,
+
+      sweepStage() { return Math.max(1, PlayerState.stageProgress - 1); },
+
+      /* 綁定按鈕（每次地域詳情重渲染都會重新綁定，先結算舊狀態避免殘留計時器） */
+      bind(btn) {
+        this.stop(true);
+        if (!btn) return;
+        this.btnEl = btn;
+        this.hudEl = document.getElementById('sweep-hud');
+        btn.addEventListener('pointerdown', () => this.startHold());
+        btn.addEventListener('pointerup', () => this.endHold());
+        btn.addEventListener('pointercancel', () => this.endHold());
+        btn.addEventListener('pointerleave', () => { if (this.holding) this.endHold(); });
+        btn.addEventListener('contextmenu', e => e.preventDefault());
+        btn.addEventListener('click', () => this.tapSweep());
+      },
+
+      startHold() {
+        if (this.holding) return;
+        this.holding = true;
+        if (this.btnEl) this.btnEl.classList.add('charging');
+        // 按住 320ms → 進入連掃模式，之後每 260ms 自動掃一次（放開即停）
+        this.holdTimer = setTimeout(() => {
+          if (!this.holding) return;
+          this.repeatTimer = setInterval(() => this.doSweep(1, true), 260);
+        }, 320);
+      },
+
+      endHold() {
+        if (!this.holding) return;
+        this.holding = false;
+        clearTimeout(this.holdTimer); clearInterval(this.repeatTimer);
+        this.holdTimer = null; this.repeatTimer = null;
+        if (this.btnEl) this.btnEl.classList.remove('charging');
+        this.guardUntil = Date.now() + 500;   // 避免放開時的 click 重複計數
+        this.summarize();
+      },
+
+      /* 快速連點：420ms 內的連續點擊視為同一串，直接累加掃蕩次數 */
+      tapSweep() {
+        if (Date.now() < this.guardUntil) return;
+        const now = Date.now();
+        if (now - this.lastTapAt < 420) this.tapChainCount++; else this.tapChainCount = 1;
+        this.lastTapAt = now;
+        this.doSweep(1, false);
+      },
+
+      doSweep(times, silent) {
+        if (PlayerState.stageProgress <= 1) { UIManager.showToast('尚未突破任何關卡，無法閉關掃蕩。', 'error'); this.stop(true); return; }
+        const stage = this.sweepStage();
+        let stones = 0, shards = 0;
+        for (let i = 0; i < times; i++) { stones += 80 + stage * 5; shards += 5 + Math.floor(stage / 2); }
+        PlayerState.spiritStones += stones; PlayerState.shards += shards;
+        this.sessionSweeps += times; this.sessionStones += stones; this.sessionShards += shards;
+        SaveManager.save(); UIManager.updateTopBar();
+        if (!silent) UIManager.showToast('掃蕩第 ' + stage + ' 層 ×1：💎 ' + stones + '、✨ ' + shards, 'success');
+        this.renderHud(stage);
+      },
+
+      renderHud(stage) {
+        if (!this.hudEl) return;
+        this.hudEl.innerHTML = '可掃蕩第 ' + stage + ' 層｜本次連掃 <b>' + this.sessionSweeps + '</b> 次（💎 ' + this.sessionStones + '・✨ ' + this.sessionShards + '）' + (this.holding ? '・放開結算' : '');
+      },
+
+      summarize() {
+        if (!this.sessionSweeps) { this.renderHud(this.sweepStage()); return; }
+        UIManager.showToast('閉關掃蕩結束：共 ' + this.sessionSweeps + ' 次，獲得 💎 ' + this.sessionStones + '、✨ ' + this.sessionShards, 'success');
+        this.sessionSweeps = 0; this.sessionStones = 0; this.sessionShards = 0;
+        this.renderHud(this.sweepStage());
+      },
+
+      stop(silent) {
+        clearTimeout(this.holdTimer); clearInterval(this.repeatTimer);
+        this.holdTimer = null; this.repeatTimer = null; this.holding = false;
+        if (this.btnEl) this.btnEl.classList.remove('charging');
+        if (!silent && this.sessionSweeps) this.summarize();
+      }
+    };
+    SweepManager.tapChainCount = 0;
 
     /* =========================================================
        [JS 區塊 7] 介面渲染控制器（角色強化、編隊編輯、過濾、拖曳、輿圖、圖鑑）
        ========================================================= */
     const UIManager = {
       currentView: 'gacha', gachaToken: 0, autoTimer: null, compendiumCat: '', pickerContext: null, MAX_RENDER: 240,
+      /* 【新增】速度鍵長按蓄力／天機超速狀態（隱藏設定） */
+      speedHold: { timer: null, tickTimer: null, turboTimer: null, baseSpeed: 1, startedAt: 0 }, speedGuardUntil: 0,
 
       showToast(msg, type) {
         try {
@@ -3522,12 +3982,15 @@
         });
       },
 
+      /* 【修改】抽卡結果：新增摘要列＋點擊空白處跳過；確認鍵固定於底部動作列（不被系統欄遮住） */
       showGachaResults(results) {
         const modal = document.getElementById('modal-gacha-anim');
         const circle = document.getElementById('gacha-magic-circle');
         const grid = document.getElementById('gacha-cards-grid');
         const banner = document.getElementById('gacha-banner');
+        const summary = document.getElementById('gacha-summary');
         const confirmBtn = document.getElementById('btn-gacha-confirm');
+        const skipBtn = document.getElementById('btn-gacha-skip');
         const token = ++this.gachaToken;
 
         modal.classList.remove('hidden');
@@ -3540,10 +4003,23 @@
         circle.classList.add('circle-' + highest);
         if (highest === 'UR') { document.body.classList.add('screen-shake'); setTimeout(() => document.body.classList.remove('screen-shake'), 420); }
 
+        // 摘要列：小畫面也能一眼看出收穫，不必捲動即可確認收下
+        const tally = {};
+        results.forEach(r => { tally[r.rarity] = (tally[r.rarity] || 0) + 1; });
+        summary.innerHTML = '本次尋仙 ' + results.length + ' 件：' + RARITY_ORDER.filter(r => tally[r]).map(r => RARITY_CONFIG[r].name + '(' + r + ') × ' + tally[r]).join(' ・ ');
+
         const revealAll = () => {
           grid.innerHTML = '';
           results.forEach(r => grid.appendChild(this.buildGachaCard(r, false)));
           if (highest === 'UR' || highest === 'SSR') { banner.textContent = highest === 'UR' ? '仙品降世！' : '天品現世！'; banner.classList.remove('hidden'); }
+        };
+
+        const skipAll = () => {
+          this.gachaToken++;                       // 作廢逐張翻牌排程
+          circle.style.display = 'none';
+          grid.classList.remove('hidden');
+          revealAll();
+          confirmBtn.classList.remove('hidden');
         };
 
         setTimeout(() => {
@@ -3566,9 +4042,11 @@
           flipNext();
         }, 1200);
 
-        document.getElementById('btn-gacha-skip').onclick = () => { this.gachaToken++; circle.style.display = 'none'; revealAll(); confirmBtn.classList.remove('hidden'); };
-        document.getElementById('btn-gacha-confirm').onclick = () => {
-          this.gachaToken++; modal.classList.add('hidden'); this.refreshAll();
+        skipBtn.onclick = () => skipAll();
+        // 【修改】手機好操作：點擊彈窗空白處即跳過動畫並直接顯示「確認收下」
+        modal.onclick = e => { if (e.target === modal) skipAll(); };
+        confirmBtn.onclick = () => {
+          this.gachaToken++; modal.classList.add('hidden'); modal.onclick = null; this.refreshAll();
           const dupes = results.filter(r => !r.isNew).length;
           if (dupes) this.showToast(dupes + ' 件重複，已轉為碎片並累積道痕（全屬性 +2%/層）。', 'success');
         };
@@ -4251,10 +4729,12 @@
           '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
             unlockedStages.map(s => '<button class="act-btn" data-stage="' + s + '">⚔️ 第 ' + s + ' 層' + (s % 5 === 0 ? '（首領）' : '') + '</button>').join('') +
           '</div>' +
-          '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
+          /* 【修改】掃蕩改為「按住連掃＋快速連點累加」，並顯示本次累計 */
+          '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center;">' +
             '<button class="big-btn gold" id="btn-challenge-frontier">⚔️ 挑戰最高層（第 ' + PlayerState.stageProgress + ' 層）</button>' +
             '<button class="act-btn" id="btn-auto-advance-toggle">自動往前打關卡：' + (PlayerState.autoAdvance ? '開' : '關') + '</button>' +
-            '<button class="act-btn" id="btn-sweep">🧘 閉關掃蕩</button></div>' +
+            '<button class="act-btn" id="btn-sweep" style="border-color:#ffd700;color:#ffd98a;">🧘 閉關掃蕩（按住連掃）</button></div>' +
+          '<div class="sweep-hud" id="sweep-hud"></div>' +
           '<div class="panel-title" style="margin-top:14px;">敵方陣容預覽（第 ' + previewStage + ' 層）</div>' +
           '<div id="enemy-preview-list" style="display:flex;gap:8px;flex-wrap:wrap;"></div>';
 
@@ -4265,13 +4745,7 @@
           SaveManager.save();
           e.target.textContent = '自動往前打關卡：' + (PlayerState.autoAdvance ? '開' : '關');
         });
-        document.getElementById('btn-sweep').addEventListener('click', () => {
-          const stage = Math.max(1, PlayerState.stageProgress - 1);
-          const stones = 80 + stage * 5, shards = 5 + Math.floor(stage / 2);
-          PlayerState.spiritStones += stones; PlayerState.shards += shards;
-          SaveManager.save(); this.updateTopBar();
-          this.showToast('閉關掃蕩第 ' + stage + ' 層：💎 ' + stones + '、✨ ' + shards, 'success');
-        });
+        SweepManager.bind(document.getElementById('btn-sweep'));   // 【新增】按住連掃綁定
 
         const previewBox = document.getElementById('enemy-preview-list');
         previewBox.innerHTML = '';
@@ -4307,8 +4781,26 @@
         document.getElementById('btn-auto-advance').textContent = '自動往前打關卡：' + (PlayerState.autoAdvance ? '開' : '關');
       },
 
-      /* ===== 戰鬥速度直選 x1 / x2 / x3 ===== */
+      /* ===== 戰鬥速度直選 x1 / x2 / x3（含長按 10 秒之隱藏「天機超速」）===== */
+      bindSpeedButtons() {
+        document.querySelectorAll('#speed-select button').forEach(btn => {
+          if (!btn.dataset.label) btn.dataset.label = (btn.textContent || '').trim();   // 保留原始文字供恢復
+          btn.addEventListener('pointerdown', () => this.startSpeedHold(parseInt(btn.dataset.speed, 10), btn));
+          btn.addEventListener('pointerup', () => this.endSpeedHold());
+          btn.addEventListener('pointercancel', () => this.endSpeedHold());
+          btn.addEventListener('pointerleave', () => { if (this.speedHold.timer) this.endSpeedHold(); });
+          btn.addEventListener('contextmenu', e => e.preventDefault());
+          btn.addEventListener('click', () => {
+            if (Date.now() < this.speedGuardUntil) return;   // 超速結束時的放開點擊不重複套用
+            this.setBattleSpeed(parseInt(btn.dataset.speed, 10));
+          });
+        });
+      },
+
       setBattleSpeed(mult) {
+        CombatEngine.turboFactor = 1;                        // 一般切換即脫離超速
+        clearTimeout(this.speedHold.turboTimer); this.speedHold.turboTimer = null;
+        document.querySelectorAll('#speed-select button').forEach(b => b.classList.remove('turbo'));
         CombatEngine.speedMult = clamp(Math.floor(Number(mult) || 1), 1, 3);
         PlayerState.battleSpeed = CombatEngine.speedMult;
         SaveManager.save();
@@ -4316,12 +4808,67 @@
         this.showToast('戰鬥速度：x' + CombatEngine.speedMult, 'success');
       },
 
+      /* 【新增】長按蓄力：滿 10 秒 → 天機超速 x10／x20／x30 */
+      startSpeedHold(base, btn) {
+        this.cancelSpeedTimers();
+        const sh = this.speedHold;
+        sh.baseSpeed = clamp(Math.floor(Number(base) || 1), 1, 3);
+        sh.startedAt = Date.now();
+        if (btn) btn.classList.add('charging');
+        sh.timer = setTimeout(() => this.activateTurbo(sh.baseSpeed, btn), 10000);
+        sh.tickTimer = setInterval(() => {
+          const left = Math.max(0, 10 - (Date.now() - sh.startedAt) / 1000);
+          if (btn && !btn.classList.contains('turbo')) btn.textContent = '蓄力 x' + (sh.baseSpeed * 10) + ' · ' + left.toFixed(1) + 's';
+        }, 120);
+      },
+
+      activateTurbo(base, btn) {
+        const sh = this.speedHold;
+        clearTimeout(sh.timer); clearInterval(sh.tickTimer); sh.timer = null; sh.tickTimer = null;
+        CombatEngine.turboFactor = base * 10;                // x1→x10、x2→x20、x3→x30
+        this.syncSpeedButtons();
+        if (btn) { btn.classList.add('turbo'); btn.textContent = '天機超速 x' + CombatEngine.turboFactor; }
+        this.showToast('隱藏設定啟動：天機超速 x' + CombatEngine.turboFactor + '！（放開或 10 秒後自動恢復）', 'success');
+        if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} }
+        sh.turboTimer = setTimeout(() => this.deactivateTurbo(true), 10000);   // 10 秒後自動恢復原本速度
+      },
+
+      deactivateTurbo(auto) {
+        const sh = this.speedHold;
+        clearTimeout(sh.turboTimer); sh.turboTimer = null;
+        if (!CombatEngine.turboFactor || CombatEngine.turboFactor <= 1) return;
+        CombatEngine.turboFactor = 1;
+        document.querySelectorAll('#speed-select button').forEach(b => b.classList.remove('turbo', 'charging'));
+        this.speedGuardUntil = Date.now() + 500;
+        this.syncSpeedButtons();
+        UIManager.showToast(auto ? '天機超速已自動恢復為 x' + CombatEngine.speedMult : '天機超速結束，恢復 x' + CombatEngine.speedMult, 'success');
+      },
+
+      endSpeedHold() {
+        const sh = this.speedHold;
+        clearTimeout(sh.timer); clearInterval(sh.tickTimer); sh.timer = null; sh.tickTimer = null;
+        document.querySelectorAll('#speed-select button').forEach(b => b.classList.remove('charging'));
+        if (CombatEngine.turboFactor > 1) this.deactivateTurbo(false);   // 放開即恢復原本 x1／x2／x3
+        else this.syncSpeedButtons();                                    // 僅蓄力未滿：恢復按鈕文字
+      },
+
+      cancelSpeedTimers() {
+        const sh = this.speedHold;
+        clearTimeout(sh.timer); clearInterval(sh.tickTimer);
+        sh.timer = null; sh.tickTimer = null;
+      },
+
       syncSpeedButtons() {
-        document.querySelectorAll('#speed-select button').forEach(b => b.classList.toggle('active', parseInt(b.dataset.speed, 10) === CombatEngine.speedMult));
+        document.querySelectorAll('#speed-select button').forEach(b => {
+          const spd = parseInt(b.dataset.speed, 10);
+          b.classList.toggle('active', spd === CombatEngine.speedMult && (CombatEngine.turboFactor || 1) <= 1);
+          if (b.dataset.label && !b.classList.contains('turbo')) b.textContent = b.dataset.label;   // 蓄力時文字會被覆寫，需恢復
+        });
       },
 
       exitBattleArena() {
         this.cancelAutoAdvance();
+        this.endSpeedHold();                       // 【新增】離開戰場即清除超速狀態
         CombatEngine.finished = true;
         CombatEngine.activeSessionId++;
         this.hideManualControls();
@@ -4540,7 +5087,7 @@
         document.getElementById('compendium-progress').textContent =
           '目前篩選顯示 ' + shown + ' 件（已擁有 ' + ownedShown + '）' + (capped ? '，為避免卡頓僅顯示前 ' + this.MAX_RENDER + ' 件，請縮小過濾範圍。' : '') +
           '。全圖鑑總計 ' + totalAll + ' 件，收集 ' + ownedAll + ' / ' + totalAll +
-          '（' + Math.round(ownedAll / Math.max(1, totalAll) * 100) + '%）。功法／法術／法器共 11 流派 × 5 五行；同流派 2 件觸發初階共鳴、3 件觸發進階共鳴，並依稀有度與五行共鳴疊加特殊效果機率。';
+          '（' + Math.round(ownedAll / Math.max(1, totalAll) * 100) + '%）。功法／法術／法器共 11 流派 × 5 五行；【效果不重複設計】同流派跨五行套用五行專屬模組、同五行跨流派套用流派核心機制，UR 另有兩種側重變體，法器再加五行簽名層。';
       }
     };
 
@@ -4700,6 +5247,8 @@
       };
       window.addEventListener('resize', onResize);
       window.addEventListener('orientationchange', () => setTimeout(onResize, 260));
+      /* 【修改】視覺視口變化（手機內建控制欄收合／鍵盤彈出）即時校正版面高度 */
+      try { if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize); } catch (e) {}
 
       const loaded = SaveManager.load();
       if (!loaded) initNewGame();
@@ -4738,8 +5287,8 @@
         document.getElementById('btn-auto-toggle').textContent = '自動戰鬥：' + (CombatEngine.autoMode ? '開' : '關（手動）');
       });
 
-      // 戰鬥速度直選 x1 / x2 / x3
-      document.querySelectorAll('#speed-select button').forEach(btn => btn.addEventListener('click', () => UIManager.setBattleSpeed(parseInt(btn.dataset.speed, 10))));
+      /* 【修改】速度鍵：一般點擊直選 x1/x2/x3；長按 10 秒喚出隱藏「天機超速」x10/x20/x30 */
+      UIManager.bindSpeedButtons();
 
       document.getElementById('btn-auto-advance').addEventListener('click', () => {
         PlayerState.autoAdvance = !PlayerState.autoAdvance;
