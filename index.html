@@ -1054,7 +1054,7 @@
       { id:'e_ssr_seal_01', name:'天封獄主·璽', rarity:'SSR', el:'metal', icon:'⛓️', roleClass:'front', role:'前排封印獄主', bs:[5600,280,420,300,470,110],
         talent:['yuzhu_tianfeng','獄主天封','攻擊 40% 附加「封印」（屬性大降＋施法失敗率上升）。'], hit:{ id:'seal', chance:.40, duration:3, value:.22, castFail:.30 }, dmgReduce:.15, reflect:.18, bias:['seal'] },
       { id:'e_ssr_charm_01', name:'魅主·妖皇', rarity:'SSR', el:'water', icon:'👹', roleClass:'back', role:'後排魅惑妖皇', bs:[4700,380,320,700,320,136],
-        talent:['yao皇_huoxin','妖皇惑世','攻擊 40% 附加「魅惑」，敵方自攻且施法失敗率上升。'], hit:{ id:'charm', chance:.40, duration:3, castFail:.26 }, critBonus:.15, bias:['charm'] },
+        talent:['yaohuang_huoxin','妖皇惑世','攻擊 40% 附加「魅惑」，敵方自攻且施法失敗率上升。'], hit:{ id:'charm', chance:.40, duration:3, castFail:.26 }, critBonus:.15, bias:['charm'] },
       { id:'e_ssr_dispel_01', name:'淨世法王·慈', rarity:'SSR', el:'wood', icon:'🪷', roleClass:'back', role:'後排淨化法王', bs:[4900,360,280,640,320,124],
         talent:['fawang_jingshi','法王淨世','開場 35% 護盾、受到的治療 +30%，並持續回復全隊。'], startShield:.35, healTaken:.30, bias:['dispel','heal'] },
       { id:'e_ssr_array_01', name:'陣道天尊·圖', rarity:'SSR', el:'earth', icon:'🧿', roleClass:'front', role:'前排陣道天尊', bs:[6000,270,440,250,500,108],
@@ -1174,7 +1174,8 @@
       { id:'a_ur_09', name:'玄金鎮岳碑', rarity:'UR', el:'metal', icon:'🗿', sc:'guardian', f:{hp:850,def:140}, t:['zhenyue_bei','鎮岳玄碑','戰鬥開始我方全體獲得 22% 最大氣血護盾；受到的傷害降低 12%。'] },
       { id:'a_ur_10', name:'厚土載靈·坤輿圖', rarity:'UR', el:'earth', icon:'🗺️', sc:'heal', f:{hp:900,mp:120}, t:['kunyu_lulu','坤輿靈露','戰鬥開始我方全體回復 18% 最大氣血；受到的治療 +25%。'] },
       { id:'a_ssr_01', name:'山河社稷圖', rarity:'SSR', icon:'🗺️', sc:'frost', f:{hp:600,matk:130}, t:['qiankun_nuoyi','乾坤挪移','施放法術時，35% 機率不消耗本次靈力。'] },
-      { id:'a_ssr_02', name:'玲瓏寶塔', rarity:'SSR', icon:'🏯', sc:'guardian', f:{hp:650,def:95}, t:['zhenya','鎮壓','受到單次超過最大生命 20% 的傷害時強制減半（每回合最多 1 次）。' },
+      /* 【修正】此處陣列缺少閉合 ] 會造成整段腳本 SyntaxError（畫面凍結、分頁無法切換），已補回 */
+      { id:'a_ssr_02', name:'玲瓏寶塔', rarity:'SSR', icon:'🏯', sc:'guardian', f:{hp:650,def:95}, t:['zhenya','鎮壓','受到單次超過最大生命 20% 的傷害時強制減半（每回合最多 1 次）。'] },
       { id:'a_ssr_03', name:'幽冥引魂幡', rarity:'SSR', icon:'🎏', sc:'demon', f:{matk:140,hp:400}, t:['youming_yinhun','引魂噬魄','攻擊吸血 +15%，並吸取目標 8 點靈力。'] },
       { id:'a_ssr_04', name:'紫金雷鼓', rarity:'SSR', icon:'🥁', sc:'sword', f:{spd:30,atk:120}, t:['zijin_leigu','雷鼓催征','戰鬥開始我方全體行動條 +200；暴擊傷害 +25%。'] },
       { id:'a_ssr_05', name:'天官賜福印', rarity:'SSR', icon:'🏮', sc:'heal', f:{hp:600,def:100,mp:80}, t:['tianguan_cifu_yin','天官賜福·印','光環：我方物攻/法強 +8%；我方每回合額外 +6 靈力。'] },
@@ -2713,31 +2714,36 @@
         UIManager.renderBattleUnits();
       },
 
+      /* 【修改】加入運算護欄＋無動作時讓出主執行緒，杜絕 while 空轉造成畫面凍結 */
       async runBattleLoop(sessionId) {
+        let guard = 0;
         while (sessionId === this.activeSessionId && !this.finished) {
-          if (this.totalActions >= 150) { UIManager.logCombat('大戰三百回合，靈力耗盡……平局撤退！', 'log-warn'); this.finishBattle('draw'); return; }
-          await this.tickAndAct(sessionId);
+          if (++guard > 4000) { UIManager.logCombat('戰場運算超過上限，強制結算為平局。', 'log-warn'); this.finishBattle('draw'); return; }
+          const acted = await this.tickAndAct(sessionId);
+          if (!acted && !this.finished) await this.pause(24);   // 無動作時必須讓出事件迴圈，避免卡死 UI
         }
       },
 
+      /* 【修改】回傳是否有人 actually 行動；行動條比較加入浮點容差（999.999）避免永遠差一點 */
       async tickAndAct(sessionId) {
         const alive = this.units.filter(u => !u.isDead);
-        if (!alive.length) { this.checkEnd(); return; }
+        if (!alive.length) { this.checkEnd(); return false; }
         let minTime = Infinity;
         alive.forEach(u => { if (u.actionGauge < 1000) minTime = Math.min(minTime, (1000 - u.actionGauge) / Math.max(1, this.getEffSpd(u))); });
         if (!isFinite(minTime)) minTime = 0;
         alive.forEach(u => { u.actionGauge += Math.max(1, this.getEffSpd(u)) * minTime; });
 
-        const ready = alive.filter(u => u.actionGauge >= 1000);
-        if (!ready.length) return;
+        const ready = alive.filter(u => u.actionGauge >= 999.999);   // 浮點容差，防止空轉凍結
+        if (!ready.length) return false;
         ready.sort((a, b) => (b.stats.spd - a.stats.spd) || (a.side === 'player' ? -1 : 1));
         for (const u of ready) {
-          if (sessionId !== this.activeSessionId || this.finished) return;
+          if (sessionId !== this.activeSessionId || this.finished) return true;
           if (u.isDead) continue;
           u.actionGauge -= 1000;
           UIManager.renderBattleUnits();
           await this.executeTurn(u, sessionId);
         }
+        return true;
       },
 
       async executeTurn(unit, sessionId) {
@@ -3780,7 +3786,7 @@
        ========================================================= */
     const SweepManager = {
       holding: false, holdTimer: null, repeatTimer: null, btnEl: null, hudEl: null,
-      guardUntil: 0, sessionSweeps: 0, sessionStones: 0, sessionShards: 0, lastTapAt: 0,
+      guardUntil: 0, sessionSweeps: 0, sessionStones: 0, sessionShards: 0, lastTapAt: 0, globalBound: false,
 
       sweepStage() { return Math.max(1, PlayerState.stageProgress - 1); },
 
@@ -3796,6 +3802,13 @@
         btn.addEventListener('pointerleave', () => { if (this.holding) this.endHold(); });
         btn.addEventListener('contextmenu', e => e.preventDefault());
         btn.addEventListener('click', () => this.tapSweep());
+        /* 【修改】全域逃生門：指標在按鈕外放開也強制結算，避免連掃計時器失控 */
+        if (!this.globalBound) {
+          this.globalBound = true;
+          window.addEventListener('pointerup', () => { if (this.holding) this.endHold(); });
+          window.addEventListener('pointercancel', () => { if (this.holding) this.endHold(); });
+          window.addEventListener('blur', () => { if (this.holding) this.endHold(); });
+        }
       },
 
       startHold() {
@@ -3882,6 +3895,12 @@
         } catch (e) { console.warn('Toast 顯示失敗：', e); }
       },
 
+      /* 【新增】渲染隔離器：任何分頁渲染例外都不中斷分頁切換，並輸出完整堆疊 */
+      safeRender(label, fn) {
+        try { fn.call(this); }
+        catch (err) { console.error('[太虛仙途] ' + label + ' 渲染失敗：\n' + ((err && err.stack) ? err.stack : String(err))); this.showToast(label + '渲染例外（詳見主控台堆疊）', 'error'); }
+      },
+
       confirmDialog(title, bodyHtml, onYes) {
         document.getElementById('confirm-title').textContent = title;
         document.getElementById('confirm-body').innerHTML = bodyHtml;
@@ -3895,31 +3914,39 @@
         modal.classList.remove('hidden');
       },
 
+      /* 【修改】分頁切換全面防錯：視圖顯示一定成功，渲染各自隔離（避免任一例外卡住切換） */
       switchView(name) {
-        this.currentView = name;
-        ['gacha', 'character', 'cultivation', 'battle', 'compendium'].forEach(v => document.getElementById('view-' + v).classList.toggle('hidden', v !== name));
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
-        document.querySelectorAll('.mtab').forEach(b => b.classList.toggle('active', b.dataset.view === name));
-        if (name === 'gacha') this.renderGachaView();
-        if (name === 'character') this.renderCharacterView();
-        if (name === 'cultivation') this.renderCultivationView();
-        if (name === 'battle') {
-          if (!CombatEngine.finished && CombatEngine.units.length) this.enterBattleArena(CombatEngine.stageNumber);
-          else this.renderMapView();
-        }
-        if (name === 'compendium') this.renderCompendium();
+        try {
+          this.currentView = name;
+          ['gacha', 'character', 'cultivation', 'battle', 'compendium'].forEach(v => {
+            const el = document.getElementById('view-' + v);
+            if (el) el.classList.toggle('hidden', v !== name);
+          });
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+          document.querySelectorAll('.mtab').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+
+          if (name === 'gacha') this.safeRender('天機祭壇', () => this.renderGachaView());
+          else if (name === 'character') this.safeRender('角色強化', () => this.renderCharacterView());
+          else if (name === 'cultivation') this.safeRender('洞府編隊', () => this.renderCultivationView());
+          else if (name === 'battle') {
+            if (!CombatEngine.finished && CombatEngine.units.length) this.safeRender('戰場還原', () => this.enterBattleArena(CombatEngine.stageNumber));
+            else this.safeRender('太虛輿圖', () => this.renderMapView());
+          } else if (name === 'compendium') this.safeRender('萬寶圖鑑', () => this.renderCompendium());
+        } catch (err) { console.error('[太虛仙途] 分頁切換例外：\n' + ((err && err.stack) ? err.stack : String(err))); }
       },
 
       refreshAll() {
-        this.updateTopBar();
-        if (this.currentView === 'gacha') this.renderGachaView();
-        if (this.currentView === 'character') this.renderCharacterView();
-        if (this.currentView === 'cultivation') this.renderCultivationView();
-        if (this.currentView === 'battle' && !document.getElementById('battle-lobby').classList.contains('hidden')) this.renderMapView();
-        if (this.currentView === 'compendium') this.renderCompendium();
+        try { this.updateTopBar(); } catch (e) { console.warn('頂部資源更新失敗：', e); }
+        if (this.currentView === 'gacha') this.safeRender('天機祭壇', () => this.renderGachaView());
+        else if (this.currentView === 'character') this.safeRender('角色強化', () => this.renderCharacterView());
+        else if (this.currentView === 'cultivation') this.safeRender('洞府編隊', () => this.renderCultivationView());
+        else if (this.currentView === 'battle') {
+          const lobby = document.getElementById('battle-lobby');
+          if (lobby && !lobby.classList.contains('hidden')) this.safeRender('太虛輿圖', () => this.renderMapView());
+        } else if (this.currentView === 'compendium') this.safeRender('萬寶圖鑑', () => this.renderCompendium());
         // 彈窗開啟時同步刷新（升級／精煉後即時反映）
         const feModal = document.getElementById('modal-formation-editor');
-        if (feModal && !feModal.classList.contains('hidden')) this.renderFormationEditor();
+        if (feModal && !feModal.classList.contains('hidden')) this.safeRender('編隊編輯', () => this.renderFormationEditor());
       },
 
       updateTopBar() {
@@ -5226,36 +5253,41 @@
       } catch (e) { console.error(e); }
     }
 
+    /* 【新增】非致命例外：完整堆疊透明輸出，不阻斷操作 */
+    function reportError(label, err) {
+      const stack = (err && err.stack) ? err.stack : String(err);
+      console.error('[太虛仙途] ' + label + '：\n' + stack);
+      try { UIManager.showToast(label + '（詳見主控台堆疊）', 'error'); } catch (e) {}
+    }
+
     window.addEventListener('error', ev => {
       const stack = (ev.error && ev.error.stack) ? ev.error.stack : String(ev.message || '未知錯誤');
       console.error('[太虛仙途] 執行期例外：\n' + stack);
       try { UIManager.showToast('程式例外：' + (ev.message || '請查看主控台堆疊'), 'error'); } catch (e) {}
     });
 
-    function bootGame() {
-      DeviceProfile.detect().apply();
-      PointerGestures.init();
+    /* 【新增】未捕捉的 Promise 拒絕（異步戰鬥迴圈）也要透明顯示堆疊 */
+    window.addEventListener('unhandledrejection', ev => {
+      const r = ev.reason;
+      const stack = (r && r.stack) ? r.stack : String(r);
+      console.error('[太虛仙途] 未捕捉之非同步例外：\n' + stack);
+      try { UIManager.showToast('非同步例外（詳見主控台堆疊）', 'error'); } catch (e) {}
+    });
 
-      let resizeTimer = null;
-      const onResize = () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-          const before = DeviceProfile.layout + '|' + DeviceProfile.isMobile;
-          DeviceProfile.detect().apply();
-          if (before !== DeviceProfile.layout + '|' + DeviceProfile.isMobile) UIManager.refreshAll(); // 版面切換後重渲染
-        }, 180);
-      };
-      window.addEventListener('resize', onResize);
-      window.addEventListener('orientationchange', () => setTimeout(onResize, 260));
-      /* 【修改】視覺視口變化（手機內建控制欄收合／鍵盤彈出）即時校正版面高度 */
-      try { if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize); } catch (e) {}
-
-      const loaded = SaveManager.load();
-      if (!loaded) initNewGame();
-
+    /* 【修改】分頁導覽最優先綁定：即使其他控制項綁定失敗，五大分頁切換仍必須可用 */
+    function bindNavigation() {
       document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => UIManager.switchView(btn.dataset.view)));
       document.querySelectorAll('.mtab').forEach(btn => btn.addEventListener('click', () => UIManager.switchView(btn.dataset.view)));
+      /* 逃生門：Esc 關閉所有彈窗，避免殘留遮罩卡住分頁與按鈕操作 */
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        ['modal-gacha-anim', 'modal-formation-editor', 'modal-equip-picker', 'modal-decompose-preview', 'modal-confirm', 'modal-battle-result']
+          .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+      });
+    }
 
+    /* 【修改】其餘控制項綁定集中管理，個別失敗不影響已完成的導覽與渲染 */
+    function bindAllControls() {
       document.getElementById('btn-pull-1').addEventListener('click', () => { const res = GachaEngine.pull(1); if (res) UIManager.showGachaResults(res.results); });
       document.getElementById('btn-pull-10').addEventListener('click', () => { const res = GachaEngine.pull(10); if (res) UIManager.showGachaResults(res.results); });
 
@@ -5324,9 +5356,35 @@
       document.getElementById('btn-hard-reset').addEventListener('click', () => {
         UIManager.confirmDialog('散功重修確認', '所有存檔（角色、法寶、編隊、關卡進度）將被永久清除且無法復原。確定要重修大道？', () => SaveManager.reset());
       });
+    }
 
+    function bootGame() {
+      DeviceProfile.detect().apply();
+      PointerGestures.init();
+
+      let resizeTimer = null;
+      const onResize = () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const before = DeviceProfile.layout + '|' + DeviceProfile.isMobile;
+          DeviceProfile.detect().apply();
+          if (before !== DeviceProfile.layout + '|' + DeviceProfile.isMobile) UIManager.refreshAll(); // 版面切換後重渲染
+        }, 180);
+      };
+      window.addEventListener('resize', onResize);
+      window.addEventListener('orientationchange', () => setTimeout(onResize, 260));
+      /* 【修改】視覺視口變化（手機內建控制欄收合／鍵盤彈出）即時校正版面高度 */
+      try { if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize); } catch (e) {}
+
+      const loaded = SaveManager.load();
+      if (!loaded) initNewGame();
+
+      bindNavigation();                 // 最優先：確保五大分頁切換一定可用
       UIManager.updateTopBar();
       UIManager.switchView('gacha');
+
+      try { bindAllControls(); } catch (err) { reportError('部分控制項綁定失敗（遊戲仍可操作）', err); }
+
       console.log('《太虛仙途：萬法歸宗》初始化完成｜功法 ' + GAME_DB.techniques.length + ' 法術 ' + GAME_DB.spells.length + ' 法器 ' + GAME_DB.artifacts.length +
         '｜角色 ' + GAME_DB.characters.length + '｜妖魔 ' + GAME_DB.enemies.length + '｜流派 ' + Object.keys(SCHOOL_CONFIG).length + '｜裝置 ' + DeviceProfile.layout);
     }
